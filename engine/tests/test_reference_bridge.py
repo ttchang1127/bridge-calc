@@ -85,7 +85,8 @@ def test_losses_nonlinear_coupling():
 
 def test_combinations():
     c = combinations(M_DC, M_DW, M_LL_IM)
-    _close(c["Strength_I"], 48965, 30)
+    # 手算：1.3×28,800＋2.171×6,837＝52,283（四捨五入）
+    _close(c["Strength_TW"], 52283, 1)
     _close(c["Service_I"], 35637, 5)
     _close(c["Service_III"], 34270, 5)
 
@@ -143,28 +144,30 @@ def test_shear_D16at250_passes():
 def test_flexure_M1():
     """M1 極限強度（8組×19股、台灣 HS20-44）：c/fps/Mn/CR。"""
     Pe = compute_losses(ten, sec, M_DC, M_DW).Pe
-    Mu = combinations(M_DC, M_DW, M_LL_IM)["Strength_I"]
+    Mu = combinations(M_DC, M_DW, M_LL_IM)["Strength_TW"]
     f = flexural_strength(ten, sec, fc=40, b_eff=8000, hf=250, dp=1880,
                           Mu_kNm=Mu, Pe=Pe, e=ten.e)
-    _close(f.beta1, 0.764, 0.002)
+    # β1＝0.85−0.05×12.4/6.9＝0.7601
+    _close(f.beta1, 0.7601, 0.0001)
     _close(f.c, 185, 2)
     assert f.in_flange                   # NA 在翼板內 → 矩形公式
-    _close(f.fps, 1809, 5)
-    _close(f.Mn, 69637, 100)             # kN·m
-    _close(f.CR, 1.42, 0.02)
-    assert f.phi == 1.0                  # 拉力控制
+    _close(f.fps, 1814.9, 0.2)
+    _close(f.Mn, 69812, 1)             # kN·m
+    _close(f.CR, 1.27, 0.01)
+    assert f.phi == 0.95                 # 後拉法場鑄 (§8.14)，不依應變
     assert f.ok                          # φMn ≥ Mu 且 ≥ 1.2Mcr 下限
 
 
 def test_flexure_21strand_HL93_alt():
-    """★ 引擎可處理 HL-93 重載另案（8組×21、Mu=56,856）：Mn≈76,438、CR≈1.34。
+    """★ 引擎可處理 HL-93 重載另案（8組×21、Mu=56,856）：Mn≈76,643、CR≈1.35。
     證明同一引擎兼容兩種載重基準（台灣 HS20-44 為黃金範例，HL-93 為對照）。"""
     ten21 = Tendon(8, 21, 1109)
     Pe21 = compute_losses(ten21, sec, M_DC, M_DW).Pe
     f = flexural_strength(ten21, sec, fc=40, b_eff=8000, hf=250, dp=1880,
                           Mu_kNm=56856, Pe=Pe21, e=1109)
-    _close(f.Mn, 76438, 100)
-    _close(f.CR, 1.34, 0.02)
+    _close(f.fps, 1810.2, 0.2)  # f*su 手算值
+    _close(f.Mn, 76643, 1)
+    _close(f.CR, 1.28, 0.01)
     _close(f.c, 204, 2)
 
 
@@ -334,10 +337,10 @@ def test_continuous_pier():
     _close(Mu, g["pier_Mu_kNm"], 1)
     ft = flexural_strength_T(10640, 1860, 40, 1400, 200, 700, 1975, Mu)
     assert ft.flanged                          # NA 進腹板 → T 斷面
-    _close(ft.c, 716, 2)                       # A_ps＝4 束×2,660＝10,640（原誤用 P_e/f_pe 反推 11,292）
-    _close(ft.Mn, 31081, 50)
-    assert ft.phi == 1.0                       # ε_t 0.0053 → 拉力控制
-    assert ft.ok and ft.CR < 1.1               # 計入 M2 後剛好足夠（CR≈1.03）
+    _close(ft.c, 758.7, 0.2)                       # A_ps＝4 束×2,660＝10,640（原誤用 P_e/f_pe 反推 11,292）
+    _close(ft.Mn, 31996.6, 0.2)
+    assert ft.phi == 0.95                      # 後拉法場鑄 (§8.14)
+    assert not ft.ok and abs(ft.CR - 0.92) < 0.01  # 計入 M2 後不通過：φMn/Mu≈0.92
     assert not flexural_strength_T(10640, 1860, 40, 1400, 200, 700, 1975, g["pier_Mu_noM2_kNm"]).ok
     # 對照：簡支跨中正彎矩同公式 → 矩形(翼板內)、CR>1
     fr = flexural_strength_T(21280, 1860, 40, 8000, 250, 700, 1880, 48965)
@@ -481,7 +484,7 @@ def test_pier_cap_tendon_losses():
     _close(f(30).fpe, f(50).fpe, 1e-9)                            # 雙端張拉對稱
     assert f(25).slip > 150 and f(40).slip == 0 and f(10).P == 0
     _close(f(40).friction, 1395 * friction_at(15, 30, [(0, 15, 2 * 946 / 225 / 1000), (15, 30, 2 * 946 / 225 / 1000)], 0.25, 0.003, "start"), 1e-6)
-    assert 1.0 <= g["pier_CR"] < 1.06 and g["M2_pier_kNm"] > golden["continuous_pier"]["M2_pier_kNm"]
+    assert 0.90 <= g["pier_CR"] < 1.0 and g["M2_pier_kNm"] > golden["continuous_pier"]["M2_pier_kNm"]
 
 
 def test_cont_shear_scan():
@@ -1321,7 +1324,7 @@ def test_staged_envelope_degenerates_and_governs():
 
 
 def test_staged_envelope_positive_pier_moment_needs_gamma_min():
-    """簡支時張拉 → 長期墩頂出現正彎矩；自重對正彎矩有利須取 γ_min，否則誤判無需正彎矩接頭。"""
+    """簡支時張拉 → 長期墩頂出現正彎矩；自重對正彎矩有利須取 0.90，否則嚴重低估。接頭另有 0.6Mcr 下限。"""
     from bridgecalc.staging import staged_envelope, simple_span_tendon_segs
     from bridgecalc.influence_cont import taiwan_cont_envelope
     from bridgecalc.continuous import TendonGroup, continuous_prestress
@@ -1332,10 +1335,12 @@ def test_staged_envelope_positive_pier_moment_needs_gamma_min():
     M2 = [cp.M2_at(x) for x in xs]
     lam = 1.7 / (1 + 0.8 * 1.7)
     ok = staged_envelope(_SPANS, rows, _W_SBS, lam, M2=M2, ps_at_simple=True)
-    assert ok[ip].Mu_pos > 0 and ok[ip].gov_pos == "inf"
+    o = ok[ip]
+    assert o.gov_pos == "inf" and o.M_dc_inf < 0 and o.M_dw < 0        # 恆載為負彎矩，對正彎矩有利 → 取 0.90
+    _close(o.Mu_pos, 0.90 * (o.M_dc_inf + o.M_dw) + 2.171 * o.M_ll_pos + o.M2_inf, 0.01)
     bad = staged_envelope(_SPANS, rows, _W_SBS, lam, M2=M2, ps_at_simple=True,
                           g_dc_min=1.25, g_dw_min=1.50)       # 一律用 γ_max 的錯誤做法
-    assert bad[ip].Mu_pos < 0                                  # 會把正彎矩需求算不見
+    assert bad[ip].Mu_pos < o.Mu_pos - 5000                    # 會嚴重低估墩頂正彎矩
 
 
 def test_duct_size_check_area_ratio_and_table83():
@@ -1360,13 +1365,13 @@ def test_cont_envelope_gamma_min_where_dead_load_favorable():
     rows = taiwan_cont_envelope([40.0, 40.0], _W_SBS, 20.0, 2, 20)
     at = lambda x: min(rows, key=lambda r: abs(r.x - x))
     p, m = at(40.0), at(20.0)
-    _close(p.Mu_neg, 1.25 * p.M_dc + 1.5 * p.M_dw + 1.75 * p.M_ll_neg, 1e-6)   # 墩頂負：恆載不利
-    _close(m.Mu_pos, 1.25 * m.M_dc + 1.5 * m.M_dw + 1.75 * m.M_ll_pos, 1e-6)   # 跨中正：恆載不利
+    _close(p.Mu_neg, 1.3 * p.M_dc + 1.3 * p.M_dw + 2.171 * p.M_ll_neg, 1e-6)   # 墩頂負：恆載不利
+    _close(m.Mu_pos, 1.3 * m.M_dc + 1.3 * m.M_dw + 2.171 * m.M_ll_pos, 1e-6)   # 跨中正：恆載不利
     r28, r32 = at(28.0), at(32.0)
-    assert r28.Mu_neg < 0 < 1.25 * r28.M_dc + 1.5 * r28.M_dw + 1.75 * r28.M_ll_neg  # 負彎矩區往跨內延伸
-    assert r32.Mu_pos > 0 > 1.25 * r32.M_dc + 1.5 * r32.M_dw + 1.75 * r32.M_ll_pos  # 墩旁可能正彎矩
+    assert r28.Mu_neg < 0 < 1.3 * r28.M_dc + 1.3 * r28.M_dw + 2.171 * r28.M_ll_neg  # 負彎矩區往跨內延伸
+    assert r32.Mu_pos > 0 > 1.3 * r32.M_dc + 1.3 * r32.M_dw + 2.171 * r32.M_ll_pos  # 墩旁可能正彎矩
     _close(factored(-100.0, 0.0, 0.0, True), -90.0, 1e-12)
-    _close(factored(-100.0, 0.0, 0.0, False), -125.0, 1e-12)
+    _close(factored(-100.0, 0.0, 0.0, False), -130.0, 1e-12)
 
 
 def test_staged_shear_restraint_constant_and_end_support_governs():
@@ -1872,7 +1877,7 @@ if __name__ == "__main__":
     print(f"  總損失         = {L.loss_pct*100:7.1f} %      [20.1]")
     print(f"  fpe            = {L.fpe:7.0f} MPa    [1,115]")
     print(f"  Pe             = {L.Pe/1e3:7.0f} kN     [23,720]")
-    print(f"  Strength I     = {c['Strength_I']:7.0f} kN·m   [48,965]")
+    print(f"  Strength TW    = {c['Strength_TW']:7.0f} kN·m   [52,283]")
     print(f"  Service I      = {c['Service_I']:7.0f} kN·m   [35,637]")
     print(f"  sigma_bot      = {sb:+7.2f} MPa    [-0.91]")
     print(f"  sigma_top      = {st:+7.2f} MPa    [-6.87]")

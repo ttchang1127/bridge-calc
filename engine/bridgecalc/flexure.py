@@ -1,73 +1,88 @@
-"""極限強度彎曲（M1）：AASHTO 近似法 fps、中性軸 c、Mn、延性 φ、Mcr 下限。
+"""臺灣公路橋梁設計規範 109.01 §7.3.2、§8.14、§8.15、§8.18 抗彎。
 
-對應公式卡 M1（極限強度彎曲設計）、算例_極限強度彎曲設計。
-僅含矩形壓力區（NA 在翼板內）；c > hf 時設 in_flange=False 提醒需 T 斷面公式。
-單位：力 N、長度 mm、應力 MPa；Mn/Mu/Mcr 以 kN·m 表示。
+本函式只適用握裹預力鋼腱及矩形/T 形壓力區；非握裹鋼腱式(8-18)及非預力拉力筋式(8-13A/8-14A)不適用。
+單位：力 N、長度 mm、應力 MPa；彎矩 kN·m。
 """
 from dataclasses import dataclass
 from math import sqrt
 from .model import Section, Tendon
-
+from .loads import G_TW, G_TW_LL
 
 @dataclass
 class FlexureResult:
     beta1: float
-    c: float          # 中性軸深度 mm
-    in_flange: bool   # NA 在翼板內？（否則需 T 斷面）
-    a: float          # 等效矩形深度 mm
-    fps: float        # 鋼腱極限應力 MPa
-    Mn: float         # 公稱彎矩強度 kN·m
-    eps_t: float      # 最外受拉應變
-    phi: float        # 強度折減係數
-    phiMn: float      # 設計彎矩強度 kN·m
-    CR: float         # 強度比 φMn/Mu
-    Mcr: float        # 開裂彎矩 kN·m
-    lower_bound: float  # min(1.33Mu, 1.2Mcr)
+    c: float
+    in_flange: bool
+    a: float
+    fps: float
+    Mn: float
+    eps_t: float
+    phi: float
+    phiMn: float
+    CR: float
+    Mcr: float
+    lower_bound: float
     ok: bool
-
+    index: float
+    index_limit: float
+    over_reinforced: bool
+    member: str
 
 def beta1(fc: float) -> float:
-    """AASHTO 等效矩形應力區係數。"""
-    if fc <= 28:
-        return 0.85
-    return max(0.65, 0.85 - 0.05 * (fc - 28) / 7)
+    """§7.3.2: β1=.85，fc 每超過 27.6 MPa 6.9 MPa 減 .05，下限 .65。"""
+    return max(0.65, 0.85 - 0.05 * max(0.0, fc - 27.6) / 6.9)
 
+def _phi(member):
+    if member == "後拉場鑄": return 0.95
+    if member == "廠製預鑄": return 1.0
+    raise ValueError("member 僅可為『後拉場鑄』或『廠製預鑄』")
 
 def flexural_strength(tendon: Tendon, section: Section, fc: float,
                       b_eff: float, hf: float, dp: float,
                       Mu_kNm: float, Pe: float, e: float,
-                      dt: float = None) -> FlexureResult:
-    """跨中正彎矩極限強度（矩形壓力區，後張無黏結/有黏結近似法）。"""
-    Aps = tendon.Aps
-    fpu = tendon.fpu
-    fpy = 0.90 * fpu                       # 低鬆弛
-    k = 2 * (1.04 - fpy / fpu)             # = 0.28
+                      dt: float = None, member: str = "後拉場鑄", bw: float = None) -> FlexureResult:
+    """握裹預力鋼腱極限抗彎；非握裹式(8-18)及非預力筋式(8-13A/8-14A)不適用。"""
+    phi = _phi(member)
+    Aps, fs = tendon.Aps, tendon.fpu
     b1 = beta1(fc)
-
-    c = Aps * fpu / (0.85 * fc * b1 * b_eff + k * Aps * fpu / dp)
-    in_flange = c <= hf
-    a = b1 * c
-    fps = fpu * (1 - k * c / dp)
-    Mn = Aps * fps * (dp - a / 2) / 1e6    # kN·m
-
-    dt = dt if dt is not None else dp
-    eps_t = (dt - c) / c * 0.003
-    if eps_t >= 0.005:
-        phi = 1.0                          # 拉力控制（PC）
-    elif eps_t <= 0.002:
-        phi = 0.75
+    p = Aps / (b_eff * dp)
+    gamma = 0.28  # §8.14 低鬆弛握裹鋼腱；不適用非握裹鋼腱
+    fsu = fs * (1.0 - gamma / b1 * (p * fs / fc))
+    a_rect = Aps * fsu / (0.85 * fc * b_eff)
+    bw_missing = False
+    if a_rect <= hf:
+        flanged = False
+        a = a_rect
+        idx = p * fsu / fc
+        rawMn = Aps * fsu * dp * (1 - 0.6 * idx) / 1e6
+        bcomp = b_eff
+        flange_m = 0.0
     else:
-        phi = 0.75 + 0.25 * (eps_t - 0.002) / 0.003   # 過渡區
-    phiMn = phi * Mn
-    CR = phiMn / Mu_kNm
-
-    # 破裂模數 fr = 0.97√f'c (MPa) ≡ 0.37√f'c (ksi)：AASHTO LRFD 用於最小鋼筋 Mcr 之值
-    # （計入開裂變異，高於基本破裂模數 0.24√f'c ksi = 0.63√f'c MPa）。fr↑ → Mcr↑ →
-    # 1.2Mcr 下限↑ → 對最小鋼筋偏保守（安全方向）。換算：0.37×2.627=0.972。
-    fr = 0.97 * sqrt(fc)
-    fcpe = Pe / section.A + Pe * e / section.Sb         # 底緣預壓 MPa
-    Mcr = section.Sb * (fr + fcpe) / 1e6               # kN·m
-    lower = min(1.33 * Mu_kNm, 1.2 * Mcr)
-
-    return FlexureResult(b1, c, in_flange, a, fps, Mn, eps_t, phi, phiMn, CR,
-                         Mcr, lower, phiMn >= Mu_kNm and phiMn >= lower)
+        flanged = True
+        # 翼板受壓時必須明確提供腹板寬 bw.
+        bw_missing = bw is None
+        bw = b_eff if bw_missing else min(float(bw), b_eff)
+        Asf = 0.85 * fc * (b_eff - bw) * hf / fsu
+        Asr = Aps - Asf
+        idx = Asr * fsu / (bw * dp * fc)
+        a = (Aps * fsu - 0.85 * fc * (b_eff - bw) * hf) / (0.85 * fc * bw)
+        rawMn = (Asr * fsu * dp * (1 - 0.6 * idx)
+                 + 0.85 * fc * (b_eff - bw) * hf * (dp - 0.5 * hf)) / 1e6
+        bcomp = bw
+        flange_m = 0.85 * fc * (b_eff - bw) * hf * (dp - 0.5 * hf) / 1e6
+    limit = 0.36 * b1
+    over = idx > limit
+    if over:
+        rawMn = ((0.36 * b1 - 0.08 * b1 * b1) * fc * bcomp * dp * dp / 1e6) + flange_m
+    c = a / b1
+    dt = dp if dt is None else dt
+    eps_t = (dt - c) / c * 0.003 if c else float("inf")
+    phiMn = phi * rawMn
+    CR = phiMn / Mu_kNm if Mu_kNm else float("inf")
+    fr = 1.99 * sqrt(fc / 0.0980665) * 0.0980665
+    fcpe = Pe / section.A + Pe * e / section.Sb
+    Mcr = section.Sb * (fr + fcpe) / 1e6
+    lower = min(1.2 * Mcr, 4.0 / 3.0 * Mu_kNm)
+    ok = phiMn >= Mu_kNm and phiMn >= lower and not bw_missing
+    return FlexureResult(b1, c, not flanged, a, fsu, rawMn, eps_t, phi, phiMn, CR,
+                         Mcr, lower, ok, idx, limit, over, member)

@@ -28,7 +28,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
 </head>
 <body x-data="calc()">
 <h1>簡支後張箱梁設計分析器</h1>
-<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎已於 2026-12-30 改依臺灣規範；橋面板、扭力及錨碇區尚未更新。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 <div class="sub">台灣 HS20-44 ＋車道載重・單室箱梁・輸入即時重算 16 項檢核（核心 9 + 次檢核 7）｜核心 = <code>engine.js</code>（= Python bridgecalc，對 golden 驗證）</div>
 
 <div class="card no-print">
@@ -41,6 +41,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
   </div>
   <div style="font-size:12px;color:#888;margin:10px 0 4px">斷面（單室箱梁，mm）</div>
   <div class="grid">
+    <label>構材類別<select x-model="member"><option value="後拉場鑄">後拉場鑄（φ 0.95）</option><option value="廠製預鑄">廠製預鑄（φ 1.0）</option></select></label>
     <label>頂板寬<input type="number" x-model.number="topW" step="100"></label>
     <label>頂板厚<input type="number" x-model.number="topT" step="10"></label>
     <label>底板寬<input type="number" x-model.number="botW" step="100"></label>
@@ -132,7 +133,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
 <script>
 function calc(){
   return {
-    L:40, fc:40, lanes:2, wDW:20,
+    L:40, fc:40, lanes:2, wDW:20, member:'後拉場鑄',
     topW:11000, topT:250, botW:5800, botT:200, webT:350, nWeb:2, h:2100,
     ntd:8, strands:19, e:1109, Av:397.4, sv:250, Vu:0,
     Tu:1900, dMfat:3222, deltaS:40, jointSh:29.4,
@@ -149,7 +150,7 @@ function calc(){
       var serv=B.stresses(loss.Pe,sec,this.e,comb.Service_I);
       var peMin=B.PeMinZeroTension(sec,this.e,comb.Service_I);
       var dp=sec.yt+this.e, dv=Math.max(0.9*dp,0.72*this.h), xc=this.h/2, bwEff=this.webT-100;
-      var flex=B.flexuralStrength(ten,sec,this.fc,this.topW,this.topT,dp,comb.Strength_I,loss.Pe,this.e);
+      var flex=B.flexuralStrength(ten,sec,this.fc,this.topW,this.topT,dp,comb.Strength_TW,loss.Pe,this.e,undefined,this.member,this.webT*this.nWeb);
       var sh=B.shearWeb(loss.Pe,sec,this.e,this.fc,bwEff,B.taiwanContShearAt([this.L],xc/1000,'R',wsw,this.wDW,this.lanes),this.L*1000,this.nWeb);
       var VuUse=this.Vu>0?this.Vu:sh.Vu/1e3, eS=this.e, LS=this.L, PS=loss.Pe/1e3, svS=this.sv;
       var scan=B.contShearDesignScan([LS],function(x){return [PS,4*eS*x*(LS-x)/(LS*LS),PS*(4*eS/1000/LS)*(1-2*x/LS)]},{X:[0,0]},wsw,this.wDW,this.lanes,this.h,sec.yb,
@@ -163,7 +164,7 @@ function calc(){
         ['B 預力損失','損失 '+(loss.loss_pct*100).toFixed(1)+'%・Pe '+f(loss.Pe/1e3)+' kN','Pe,min '+f(peMin/1e3)+' kN',loss.Pe>=peMin],
         ['C1 服務性 底緣 σ_b',f(serv.sb,2)+' MPa',' ≤ 0（台灣零拉）',serv.sb<=0],
         ['C1 服務性 頂緣 σ_t',f(serv.st,2)+' MPa',' ≥ '+f(compAllow,1)+'（−0.6f\'c）',serv.st>=compAllow],
-        ['M1 極限彎曲 φMn','φMn '+f(flex.phiMn)+' kN·m（CR '+f(flex.CR,2)+'）','≥ Mu '+f(comb.Strength_I)+' 且 ≥下限 '+f(flex.lower),flex.ok],
+        ['M1 極限彎曲 φMn','φMn '+f(flex.phiMn)+' kN·m（CR '+f(flex.CR,2)+'）'+(flex.over_reinforced?'；鋼材指數超過 0.36β₁：Mn 已改用上限式（§8.18.1）':''),'≥ Mu '+f(comb.Strength_TW)+' 且 ≥下限 '+f(flex.lower),flex.ok],
         ['D1 混凝土抗剪 Vc','V_ci '+(isFinite(sh.Vci)?f(sh.Vci/1e3):'—')+'・V_cw '+f(sh.Vcw/1e3)+' kN','h/2 斷面由 '+(sh.governs==='Vci'?'V_ci':'V_cw')+' 控制（每腹板）',null],
         ['D1 設計抗剪 φVn','φVn '+f(phiVn/1e3)+' kN（Av/s '+(this.Av/this.sv).toFixed(2)+'）','≥ Vu '+f(VuUse)+' kN'+(this.Vu>0?'（手動）':'（h/2 斷面）'),phiVn>=VuUse*1e3],
         ['D1 全長抗剪（每 1 m）','最不利 x '+f(wS.x,1)+' m：需 Av/s '+f(wS.Av_s_req,2)+'（'+(wS.governs==='Vci'?'V_ci':'V_cw')+' 控制）','現配 @'+svS,scan.rows.every(function(r){return r.crush_ok&&svS<=r.s_allow+1e-9})],
@@ -226,7 +227,7 @@ function calc(){
         '<circle cx="'+(mcx+sh.sigma1*ms)+'" cy="'+mcy+'" r="3" fill="#dc2626"/><text x="'+(mcx+sh.sigma1*ms)+'" y="'+(mcy-7)+'" font-size="8" fill="#dc2626" text-anchor="middle">σ1='+f1(sh.sigma1)+'</text>';
       // 連續梁中墩（延伸：40+40 兩跨，負彎矩控制斷面）
       // 算例_連續梁次彎矩（2026-09-17 校正）：M2 力法實算；頂板腱 e=−646 → d_p=1,975；中墩 Mu 預設已計入 M2
-      var ftP=B.flexuralStrengthT(this.contApsTop,1860,this.fc,1400,200,700,1975,this.contMuP);
+      var ftP=B.flexuralStrengthT(this.contApsTop,1860,this.fc,1400,200,700,1975,this.contMuP,undefined,this.member);
       var cbo=-(950+80)/400, cto=(300+646)/225;
       var fmc=B.continuousPrestress([40,40],[
         {P:23700,segs:[B.parabolaSeg(0,40,20,950,cbo),B.parabolaSeg(40,80,60,950,cbo)]},

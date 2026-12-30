@@ -315,8 +315,8 @@ class StagedEnvRow:
 
 def staged_envelope(spans: Sequence[float], rows, w_dc: float, lam: float,
                     M2=None, ps_at_simple: bool = False,
-                    g_dc: float = 1.25, g_dw: float = 1.50, g_ll: float = 1.75,
-                    g_dc_min: float = 0.90, g_dw_min: float = 0.65):
+                    g_dc: float = None, g_dw: float = None, g_ll: float = None,
+                    g_dc_min: float = None, g_dw_min: float = None):
     """把逐跨施工的潛變重分配套進連續梁包絡（rows＝taiwan_cont_envelope 的列）。
 
     檢核兩個真實狀態，逐列取不利：
@@ -332,13 +332,17 @@ def staged_envelope(spans: Sequence[float], rows, w_dc: float, lam: float,
                           此時 M2 必須以 `simple_span_tendon_segs` 的線形算。
     M₂ 載重因數 1.0（與分析器一致）。
 
-    ⚠ **載重因數依正負號取 max／min**（AASHTO γ_p）：恆載對所檢核的彎矩**有利**時取
-      γ_min（DC 0.90、DW 0.65）。這在墩頂**正彎矩**特別關鍵——自重是負彎矩、對正彎矩
-      有利，若仍乘 1.25 會嚴重低估正彎矩接頭的需求。
+    ⚠ **載重因數**：臺灣組合 I 1.3[D＋1.67(L＋I)]；恆載對所檢核的彎矩**有利**時取
+      0.90（引擎採用值，規範未明定）。未指定因數時與 influence_cont 共用同一組常數。這在墩頂**正彎矩**特別關鍵——自重是負彎矩、對正彎矩
+      有利，若仍乘 1.3 會嚴重低估正彎矩接頭的需求。
     AASHTO 5.14.1.4.2「束制彎矩有利時不得計入任何組合」由 t₁（無束制）與 ∞（有束制）
     兩狀態取不利**自動滿足**。
     """
-    from .influence_cont import factored   # 與基礎包絡同一套因數規則（避免兩份漂移）
+    from . import influence_cont as _ic    # 與基礎包絡同一套因數規則（避免兩份漂移）
+    factored = _ic.factored
+    g_dc, g_dw, g_ll = (_ic.G_DC if g_dc is None else g_dc, _ic.G_DW if g_dw is None else g_dw,
+                        _ic.G_LL if g_ll is None else g_ll)
+    g_dc_min, g_dw_min = (_ic.G_DC_MIN if g_dc_min is None else g_dc_min, _ic.G_DW_MIN if g_dw_min is None else g_dw_min)
     out = []
     for i, r in enumerate(rows):
         mI = simple_span_dl_moment(spans, w_dc, r.x)

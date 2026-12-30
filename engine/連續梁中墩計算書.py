@@ -6,7 +6,7 @@
 
 ★ 2026-09-17 校正：次彎矩 M₂ 改以力法由鋼腱線形實算（原以 M_total 手填、正負號相反），
 頂板腱偏心 900→646（y_t−保護層−管半徑）。結論翻轉——M₂ 在墩頂有利、跨中不利：
-外力改引擎解析包絡；服務性全數通過、中墩強度計入 M₂ 後剛好足夠。
+外力改引擎解析包絡；中墩強度按臺灣規範驗算，結果見 φMn/Mu。
 全部數值對齊 golden continuous_pier。
 """
 import os
@@ -140,24 +140,32 @@ sections.append(("三、設計彎矩包絡（恆載＋活載）", sec3))
 
 r_span = row("跨 1 底緣最不利（含 M₂）", r"\sigma_b=-\frac{P_e}{A}-\frac{P_e e}{S_b}+\frac{M_{DL}+M_{LL}+M_2}{S_b}",
              f"x={WB[1]:.0f}\\ \\text{{m}},\\ P_e={WB[3]:,.0f},\\ e={WB[4]:.0f},\\ M={WB[2]:,.0f}", f"{WB[0]:+.2f}{MPa}",
-             "台灣完全預壓 零拉", WB[0] <= 0, "C1/連續")
+             "自訂：零拉", WB[0] <= 0, "C1/連續")
 r_svc = row("B 墩底緣使用階段壓應力", r"\sigma_b=-\frac{P_e}{A}-\frac{P_e e}{S_b}+\frac{M_{DL}+M_{LL}+M_2}{S_b}",
             f"P_e=36{{,}}257,\\ e={e_eff:.0f},\\ M={Mext_p:,.0f}", f"{sb_p:+.2f}{MPa}",
-            "壓 ≤ 0.45f'c = 18.0 MPa", sb_p >= -18.0, "C1/連續")
-sec4 = f"""{r_span}{r_svc}
+            "壓 ≤ 0.60f'c = 24.0 MPa（全部載重）", sb_p >= -24.0, "§8.15.2")
+sb_perm = pier_service_stress(36257e3, sec, e_eff, PIER.M_dc + PIER.M_dw + M2_pier)[1]
+r_perm = row("B 墩底緣長期壓應力（不含活載）", r"\sigma_b=-\frac{P_e}{A}-\frac{P_e e}{S_b}+\frac{M_{DL}+M_2}{S_b}",
+             f"M={PIER.M_dc + PIER.M_dw + M2_pier:,.0f}", f"{sb_perm:+.2f}{MPa}",
+             "壓 ≤ 0.40f'c = 16.0 MPa（預力＋恆載＋M₂）", sb_perm >= -16.0, "§8.15.2")
+sb_half = sb_perm / 2 + (sb_p - sb_perm)            # §8.15.2(3)：長期壓應力之半＋活載
+r_half = row("B 墩底緣（長期之半＋活載）", r"\sigma_b=\tfrac12\sigma_{perm}+\sigma_{LL}",
+             f"\\tfrac12({sb_perm:.2f})+({sb_p - sb_perm:.2f})", f"{sb_half:+.2f}{MPa}",
+             "壓 ≤ 0.40f'c = 16.0 MPa", sb_half >= -16.0, "§8.15.2")
+sec4 = f"""{r_span}{r_svc}{r_perm}{r_half}
 <p class="note">跨 1 頂緣最不利 {WT[0]:+.2f} MPa（x={WT[1]:.0f} m）；B 墩頂緣 {st_p:+.2f}。<b>不計 M₂</b>：跨中底緣最不利 {WB0[0]:+.2f}（x={WB0[1]:.0f} m）、B 墩底緣 {sb_p0:+.2f}——M₂ 吃掉跨中壓應力餘裕、減輕墩頂壓應力。</p>"""
 sections.append(("四、服務性應力（全線掃描）", sec4))
 
 r_t = row("中墩負彎矩 T 斷面公稱強度", r"M_n=A_{ps}f_{ps}(d_p-\tfrac a2)+0.85f'_c(b-b_w)h_f(\tfrac a2-\tfrac{h_f}2)",
           f"c={ft.c:.0f}>h_f=200\\Rightarrow\\text{{NA進腹板}}", f"{ft.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
           f"φM_n={ft.phiMn:,.0f} ≥ M_u={Mu_pier:,.0f}（CR={ft.CR:.2f}）", ft.ok, "M1/連續")
-sec5 = f"""<p>M_u = 1.25M_DC + 1.50M_DW + 1.75M_LL + 1.0M₂ = {-PIER.Mu_neg:,.0f} − {M2_pier:,.0f} = {Mu_pier:,.0f} kN·m；d_p = 2,100 − (771 − {E_TOP:.0f}) = 1,975 mm。受壓區落在<b>窄底板</b>，中性軸 c={ft.c:.0f} mm &gt; h_f=200 → T 斷面。</p>
+sec5 = f"""<p>M_u = 1.3[D+1.67(L+I)] + M₂ = {-PIER.Mu_neg:,.0f} − {M2_pier:,.0f} = {Mu_pier:,.0f} kN·m；d_p = 2,100 − (771 − {E_TOP:.0f}) = 1,975 mm。受壓區落在<b>窄底板</b>，中性軸 c={ft.c:.0f} mm &gt; h_f=200 → T 斷面。</p>
 <table class="props">
 <tr><td>中性軸 c</td><td>{ft.c:.0f} mm（{'T 斷面·NA 進腹板' if ft.flanged else '矩形'}）</td><td>鋼腱應力 f_ps</td><td>{ft.fps:,.0f} MPa</td></tr>
-<tr><td>公稱彎矩 M_n</td><td>{ft.Mn:,.0f} kN·m</td><td>強度折減 φ</td><td>{ft.phi:.3f}（ε_t={ft.eps_t:.4f}）</td></tr>
+<tr><td>公稱彎矩 M_n</td><td>{ft.Mn:,.0f} kN·m</td><td>強度折減 φ</td><td>{ft.phi:.3f}（後拉法場鑄，§8.14）</td></tr>
 </table>
 {r_t}
-<p class="note">不計 M₂ 時 M_u={-PIER.Mu_neg:,.0f}、CR={ft0.CR:.2f} ✗——<b>M₂ 在墩頂有利，是中墩強度剛好足夠的關鍵</b>；餘裕僅 {(ft.CR-1)*100:.0f}%，且只計頂板腱（底板腱在墩頂位於形心附近、保守略去）。</p>"""
+<p class="note">不計 M₂ 時 M_u={-PIER.Mu_neg:,.0f}、CR={ft0.CR:.2f} ✗——<b>M₂ 在墩頂有利，但計入後仍{"通過" if ft.ok else "不通過"}</b>（φMn/Mu＝{ft.CR:.2f}）；只計頂板腱（底板腱在墩頂位於形心附近、保守略去）。</p>"""
 sections.append(("五、中墩負彎矩 T 斷面極限強度", sec5))
 
 r_vcw = row("腹剪強度（每腹板）", r"V_{cw}=(0.93\sqrt{f'_c}+0.3f_{pc})\,b'd+V_p",
@@ -226,9 +234,9 @@ table.props td{{padding:4px 8px;border:0.5px solid #e5e7eb}} table.props td:nth-
 <div class="hdr"><h1>40+40 連續梁　次彎矩與控制斷面設計計算書</h1>
 <div class="meta">兩跨連續後張箱梁｜同 40m 參考斷面｜聚焦次彎矩 M₂ 與控制斷面｜
 由 bridgecalc 計算引擎自動產生・M₂/T 斷面極限對齊 golden・與 40m 簡支計算書互補</div></div>
-<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎已於 2026-12-30 改依臺灣規範；橋面板、扭力與錨碇區尚未更新。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 {body}
-<div class="summary">設計結論：M₂ 全長為正彎矩（B 墩 {M2_pier:+,.0f} kN·m）。外力以引擎包絡實算後——跨中底緣最不利 {WB[0]:+.2f} MPa、B 墩底緣 {sb_p:+.2f} MPa，服務性全數通過；中墩強度 CR={ft.CR:.2f}（計入 M₂ 後剛好足夠，不計 M₂ 為 {ft0.CR:.2f}）；中墩剪力 D16×2@250 足夠（109.01 §8.20，V_c 取 V_ci、V_cw 較小者）。</div>
+<div class="summary">設計結論：M₂ 全長為正彎矩（B 墩 {M2_pier:+,.0f} kN·m）。外力以引擎包絡實算後——跨中底緣最不利 {WB[0]:+.2f} MPa、B 墩底緣 {sb_p:+.2f} MPa，服務性{"全數通過" if WB[0] <= 0 and sb_p >= -24.0 and sb_perm >= -16.0 and sb_half >= -16.0 else "有項目不通過"}；中墩強度 CR={ft.CR:.2f}（計入 M₂ 後{("通過" if ft.ok else "不通過")}（φMn={ft.phiMn:,.0f}、Mu={Mu_pier:,.0f} kN·m、比值={ft.CR:.2f}），不計 M₂ 為 {ft0.CR:.2f}）；中墩剪力 D16×2@250 足夠（109.01 §8.20，V_c 取 V_ci、V_cw 較小者）。</div>
 <p class="note">本計算書全部數值由單一真理源 bridgecalc 產生並對齊 golden continuous_pier／cont_envelope_taiwan／cont_shear_taiwan（2026-09-17：M₂ 力法、頂板腱 e=646、外力解析包絡；2026-12-24：抗剪改依 109.01 §8.20）。</p>
 </body></html>"""
 

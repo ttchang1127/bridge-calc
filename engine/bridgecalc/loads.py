@@ -1,4 +1,4 @@
-"""活載與 AASHTO 載重組合（L0）。彎矩單位 kN·m。
+"""活載與臺灣載重組合。彎矩單位 kN·m。
 
 對應：算例_40m參考橋活載基準統一、算例_40m參考橋載重組合。
 """
@@ -13,10 +13,13 @@ def lane_live_load(per_lane_M: float, n_lanes: int, m: float = 1.0) -> float:
     return per_lane_M * n_lanes * m
 
 
+G_TW, G_TW_LL = 1.3, 1.67  # 表 3.3：與抗剪共用
+
+
 def combinations(M_DC: float, M_DW: float, M_LL_IM: float) -> dict:
-    """AASHTO §3.4.1 載重組合（簡支，無次彎矩 PS）。"""
+    """臺灣表 3.3 強度組合 I；Service 組合不變。"""
     return {
-        "Strength_I":  1.25 * M_DC + 1.50 * M_DW + 1.75 * M_LL_IM,
+        "Strength_TW": G_TW * (M_DC + M_DW) + G_TW * G_TW_LL * M_LL_IM,
         "Service_I":   M_DC + M_DW + M_LL_IM,
         "Service_III": M_DC + M_DW + 0.8 * M_LL_IM,   # PC 拉應力
     }

@@ -370,23 +370,20 @@ class ContEnvelopeRow:
     M_ll_neg: float
     Ms_pos: float       # Service I = DC + DW + LL
     Ms_neg: float
-    Mu_pos: float       # Strength I = γDC·DC + γDW·DW + 1.75LL（γ 依有利／不利取 max／min，見 factored）
+    Mu_pos: float       # 臺灣強度組合 I；有利恆載採 0.90（引擎假設，非規範明文）
     Mu_neg: float
     I_pos: float        # 正彎矩衝擊（該跨跨徑）
     I_neg: float        # 負彎矩衝擊（相鄰兩載重跨平均）
 
 
-# 強度組合的恆載因數依效應正負號取 max／min（AASHTO LRFD Table 3.4.1-2 的 γ_p）。
-# 恆載效應與所求彎矩同號＝不利 → γ_max；反號＝有利 → γ_min。
-# 🔴 2026-09-19 以前一律 1.25／1.50：恆載有利處（反曲點附近的反向彎矩、墩頂正彎矩）
-#   會低估需求。控制斷面（跨中正、墩頂負）恆載皆不利，故其值不變。
-G_DC, G_DC_MIN, G_DW, G_DW_MIN, G_LL = 1.25, 0.90, 1.50, 0.65, 1.75
+from .loads import G_TW, G_TW_LL
+G_DC, G_DC_MIN, G_DW, G_DW_MIN, G_LL = G_TW, 0.90, G_TW, 0.90, G_TW * G_TW_LL
 
 
 def factored(dc: float, dw: float, ll: float, want_pos: bool,
              g_dc: float = G_DC, g_dc_min: float = G_DC_MIN,
              g_dw: float = G_DW, g_dw_min: float = G_DW_MIN, g_ll: float = G_LL) -> float:
-    """Strength I：γ_DC·DC + γ_DW·DW + 1.75·LL，γ 依恆載效應對所求彎矩有利或不利取 max／min。"""
+    """臺灣組合 I；恆載反號採 0.90（引擎值，規範未明定此有利因數）。"""
     f = lambda v, gmax, gmin: (gmax if (v >= 0) == want_pos else gmin) * v
     return f(dc, g_dc, g_dc_min) + f(dw, g_dw, g_dw_min) + g_ll * ll
 

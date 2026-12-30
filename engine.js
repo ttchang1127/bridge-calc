@@ -170,7 +170,7 @@
 
   // ── 載重組合 ──────────────────────────────────────────
   BC.combinations = function (M_DC, M_DW, M_LL) {
-    return { Strength_I: 1.25 * M_DC + 1.50 * M_DW + 1.75 * M_LL,
+    return { Strength_TW: BC.G_TW * (M_DC + M_DW) + BC.G_TW * BC.G_TW_LL * M_LL,
              Service_I: M_DC + M_DW + M_LL, Service_III: M_DC + M_DW + 0.8 * M_LL };
   };
 
@@ -183,17 +183,25 @@
   BC.PeMinZeroTension = function (sec, e, M_kNm) { return M_kNm * 1e6 * sec.A / (sec.Sb + sec.A * e); };
 
   // ── 極限彎曲 M1 ───────────────────────────────────────
-  BC.beta1 = function (fc) { return fc <= 28 ? 0.85 : max(0.65, 0.85 - 0.05 * (fc - 28) / 7); };
-  BC.flexuralStrength = function (t, sec, fc, bEff, hf, dp, Mu, Pe, e, dt) {
-    var Aps = t.Aps, fpu = t.fpu, fpy = 0.90 * fpu, k = 2 * (1.04 - fpy / fpu), b1 = BC.beta1(fc);
-    var c = Aps * fpu / (0.85 * fc * b1 * bEff + k * Aps * fpu / dp);
-    var a = b1 * c, fps = fpu * (1 - k * c / dp), Mn = Aps * fps * (dp - a / 2) / 1e6;
-    dt = dt == null ? dp : dt;
-    var eps_t = (dt - c) / c * 0.003, phi = eps_t >= 0.005 ? 1.0 : eps_t <= 0.002 ? 0.75 : 0.75 + 0.25 * (eps_t - 0.002) / 0.003;
-    var phiMn = phi * Mn, fr = 0.97 * sqrt(fc), fcpe = Pe / sec.A + Pe * e / sec.Sb;
-    var Mcr = sec.Sb * (fr + fcpe) / 1e6, lower = min(1.33 * Mu, 1.2 * Mcr);
-    return { c: c, in_flange: c <= hf, a: a, fps: fps, Mn: Mn, eps_t: eps_t, phi: phi,
-             phiMn: phiMn, CR: phiMn / Mu, Mcr: Mcr, lower: lower, ok: phiMn >= Mu && phiMn >= lower };
+  BC.beta1 = function (fc) { return max(0.65, 0.85 - 0.05 * max(0, fc - 27.6) / 6.9); };
+  BC.flexuralStrength = function (t, sec, fc, bEff, hf, dp, Mu, Pe, e, dt, member, bw) {
+    member = member == null ? '後拉場鑄' : member;
+    if (member !== '後拉場鑄' && member !== '廠製預鑄') throw new Error('invalid member');
+    var phi = member === '後拉場鑄' ? 0.95 : 1.0, Aps = t.Aps, fs = t.fpu, b1 = BC.beta1(fc);
+    var p = Aps / (bEff * dp), fsu = fs * (1 - 0.28 / b1 * (p * fs / fc));
+    var a0 = Aps * fsu / (0.85 * fc * bEff), a = a0, idx = p * fsu / fc, limit = 0.36 * b1;
+    var flanged = a0 > hf, bwMissing = flanged && bw == null, bc = bEff, extra = 0, Mn;
+    if (flanged && !bwMissing) { bw = Math.min(Number(bw), bEff); var Asf = 0.85 * fc * (bEff-bw) * hf / fsu, Asr = Aps-Asf; idx = Asr*fsu/(bw*dp*fc); a = (Aps*fsu-0.85*fc*(bEff-bw)*hf)/(0.85*fc*bw); extra = 0.85*fc*(bEff-bw)*hf*(dp-0.5*hf)/1e6; Mn = Asr*fsu*dp*(1-0.6*idx)/1e6+extra; bc=bw; } else Mn = Aps * fsu * dp * (1 - 0.6 * idx) / 1e6;
+    var over = idx > limit;
+    dt = dt == null ? dp : dt; var c = a / b1, eps_t = (dt - c) / c * 0.003;
+    var phiMn = phi * Mn, fr = 1.99 * sqrt(fc / 0.0980665) * 0.0980665;
+    var fcpe = Pe / sec.A + Pe * e / sec.Sb, Mcr = sec.Sb * (fr + fcpe) / 1e6;
+    var lower = min(4 / 3 * Mu, 1.2 * Mcr);
+    if (over) Mn = (0.36 * b1 - 0.08 * b1 * b1) * fc * bc * dp * dp / 1e6 + extra;
+    phiMn = phi * Mn;
+    return { c: c, in_flange: !flanged, a: a, fps: fsu, Mn: Mn, eps_t: eps_t, phi: phi,
+      phiMn: phiMn, CR: phiMn / Mu, Mcr: Mcr, lower: lower, ok: phiMn >= Mu && phiMn >= lower && !bwMissing,
+      index: idx, index_limit: limit, over_reinforced: over, member: member };
   };
 
   // ── 反解設計（design.py 移植）：設計＝驗算之逆 ───────────
@@ -512,7 +520,7 @@
   var KGCM2 = 0.0980665;
   BC.PHI_V_TW = 0.90;
   BC.sqrtFcTW = function (coef, fc) { return coef * sqrt(fc / KGCM2) * KGCM2; };
-  BC.factoredTW = function (dl, ll) { return 1.3 * (dl + 1.67 * ll); };
+  BC.factoredTW = function (dl, ll) { return BC.G_TW * (dl + BC.G_TW_LL * ll); };
   BC.effectiveDepthTW = function (dp, h) { return max(dp, 0.8 * h); };
   BC.principalTensionAASHTO = function (fc) { return 0.289 * sqrt(fc); };
   BC.VcwTW = function (fc, fpc, bw, d, Vp) { return (BC.sqrtFcTW(0.93, fc) + 0.3 * fpc) * bw * d + Vp; };          // 式 (8-29)
@@ -870,14 +878,22 @@
   // ── 連續梁中墩（次彎矩 M2 + T 斷面極限彎曲）──────────────
   BC.secondaryMoment = function (M_total, M1) { return M_total - M1; };
   BC.primaryMoment = function (layers) { return layers.reduce(function (s, L) { return s + L[0] * L[1]; }, 0); };
-  BC.flexuralStrengthT = function (Aps, fpu, fc, b, hf, bw, dp, Mu, dt) {
-    var fpy = 0.90 * fpu, k = 2 * (1.04 - fpy / fpu), b1 = BC.beta1(fc);
-    var c_rect = Aps * fpu / (0.85 * fc * b1 * b + k * Aps * fpu / dp), flanged, c, a, fps, Mn;
-    if (c_rect <= hf) { flanged = false; c = c_rect; a = b1 * c; fps = fpu * (1 - k * c / dp); Mn = Aps * fps * (dp - a / 2) / 1e6; }
-    else { flanged = true; c = (Aps * fpu - 0.85 * fc * (b - bw) * hf) / (0.85 * fc * b1 * bw + k * Aps * fpu / dp); a = b1 * c; fps = fpu * (1 - k * c / dp); Mn = (Aps * fps * (dp - a / 2) + 0.85 * fc * (b - bw) * hf * (a / 2 - hf / 2)) / 1e6; }
-    dt = dt == null ? dp : dt;
-    var eps_t = (dt - c) / c * 0.003, phi = eps_t >= 0.005 ? 1.0 : eps_t <= 0.002 ? 0.75 : 0.75 + 0.25 * (eps_t - 0.002) / 0.003;
-    return { c: c, flanged: flanged, a: a, fps: fps, Mn: Mn, eps_t: eps_t, phi: phi, phiMn: phi * Mn, CR: phi * Mn / Mu, ok: phi * Mn >= Mu };
+  BC.flexuralStrengthT = function (Aps, fpu, fc, b, hf, bw, dp, Mu, dt, member) {
+    member = member == null ? '後拉場鑄' : member;
+    if (member !== '後拉場鑄' && member !== '廠製預鑄') throw new Error('invalid member');
+    var phi = member === '後拉場鑄' ? 0.95 : 1, b1 = BC.beta1(fc), p = Aps / (b * dp);
+    var fsu = fpu * (1 - 0.28 / b1 * (p * fpu / fc)), a0 = Aps * fsu / (0.85 * fc * b);
+    var flanged = a0 > hf, a, idx, Mn, extra = 0, bc = b;
+    if (!flanged) { a = a0; idx = p * fsu / fc; Mn = Aps * fsu * dp * (1 - 0.6 * idx) / 1e6; }
+    else { var Asf = 0.85 * fc * (b - bw) * hf / fsu, Asr = Aps - Asf;
+      idx = Asr * fsu / (bw * dp * fc); a = (Aps * fsu - 0.85 * fc * (b-bw) * hf)/(0.85*fc*bw);
+      extra = 0.85 * fc * (b-bw) * hf * (dp-0.5*hf)/1e6;
+      Mn = Asr * fsu * dp * (1-0.6*idx)/1e6 + extra; bc = bw; }
+    var limit = 0.36*b1, over = idx > limit;
+    if (over) Mn = (0.36*b1-0.08*b1*b1)*fc*bc*dp*dp/1e6 + extra;
+    var c = a/b1; dt = dt == null ? dp : dt; var eps_t = (dt-c)/c*0.003;
+    return { c:c, flanged:flanged, a:a, fps:fsu, Mn:Mn, eps_t:eps_t, phi:phi, phiMn:phi*Mn,
+      CR:phi*Mn/Mu, ok:phi*Mn>=Mu, index:idx, index_limit:limit, over_reinforced:over, member:member };
   };
 
   // ── 連續梁變斷面（中墩底板加厚）：變 EI 柔度（同 variable_section.py）──
@@ -1029,7 +1045,8 @@
   }
   // 強度組合恆載因數依效應正負號取 max／min（AASHTO γ_p；同 influence_cont.factored）。
   // 恆載與所求效應同號＝不利 → γ_max；反號＝有利 → γ_min。控制斷面不受影響。
-  BC.G_DC = 1.25; BC.G_DC_MIN = 0.90; BC.G_DW = 1.50; BC.G_DW_MIN = 0.65; BC.G_LL = 1.75;
+  BC.G_TW = 1.3; BC.G_TW_LL = 1.67; BC.G_D_MIN = 0.90;
+  BC.G_DC = BC.G_TW; BC.G_DC_MIN = BC.G_D_MIN; BC.G_DW = BC.G_TW; BC.G_DW_MIN = BC.G_D_MIN; BC.G_LL = BC.G_TW * BC.G_TW_LL;
   BC.factored = function (dc, dw, ll, wantPos, gdc, gdcm, gdw, gdwm, gll) {
     gdc = gdc == null ? BC.G_DC : gdc; gdcm = gdcm == null ? BC.G_DC_MIN : gdcm;
     gdw = gdw == null ? BC.G_DW : gdw; gdwm = gdwm == null ? BC.G_DW_MIN : gdwm; gll = gll == null ? BC.G_LL : gll;
@@ -1198,8 +1215,8 @@
   BC.stagedEnvelope = function (spans, rows, wDC, lam, o) {
     o = o || {};
     var M2 = o.M2 || null, pss = !!o.psAtSimple,
-        gdc = o.gDC == null ? 1.25 : o.gDC, gdw = o.gDW == null ? 1.50 : o.gDW, gll = o.gLL == null ? 1.75 : o.gLL,
-        gdcm = o.gDCmin == null ? 0.90 : o.gDCmin, gdwm = o.gDWmin == null ? 0.65 : o.gDWmin;
+        gdc = o.gDC == null ? BC.G_DC : o.gDC, gdw = o.gDW == null ? BC.G_DW : o.gDW, gll = o.gLL == null ? BC.G_LL : o.gLL,
+        gdcm = o.gDCmin == null ? BC.G_DC_MIN : o.gDCmin, gdwm = o.gDWmin == null ? BC.G_DW_MIN : o.gDWmin;
     return rows.map(function (r, i) {
       var mI = BC.simpleSpanDLMoment(spans, wDC, r.x), mII = r.M_dc, minf = mI + lam * (mII - mI),
           m2 = M2 ? M2[i] : 0, m2t1 = pss ? 0 : m2, m2inf = pss ? lam * m2 : m2;

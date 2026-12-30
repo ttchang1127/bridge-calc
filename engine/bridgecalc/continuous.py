@@ -3,7 +3,7 @@
 對應 算例_連續梁次彎矩與服務性應力驗算、算例_極限強度彎曲設計 §十二（中墩）。
 40+40 兩跨連續後張箱梁（2026-09-17 校正：M2 改力法實算、頂板腱 e=646）：
   - M2 全長正彎矩：跨中不利、墩頂有利（原算例正負號相反）
-  - T 斷面 M1：負彎矩使 NA 進腹板（c>hf）→ Mn 縮水 → CR≈0.55 嚴重不足（Mu 已計入 M2）
+  - T 斷面 M1：負彎矩使受壓區進腹板（a>hf）；臺灣組合 I、φ 0.95 → CR≈0.92，不通過（Mu 已計入 M2）
   - B 墩服務性：含 M2 底緣 −12.70 MPa ✓；不計 M2 為 −19.72（假性超限）
 單位：力 N、長度 mm、應力 MPa；M 以 kN·m 表示。
 """
@@ -36,44 +36,55 @@ class TFlexureResult:
     phiMn: float      # 設計彎矩 kN·m
     CR: float         # 強度比 φMn/Mu
     ok: bool
+    index: float
+    index_limit: float
+    over_reinforced: bool
+    member: str
 
 
 def flexural_strength_T(Aps: float, fpu: float, fc: float,
                         b: float, hf: float, bw: float, dp: float,
-                        Mu_kNm: float, dt: float = None) -> TFlexureResult:
-    """T／矩形斷面極限彎曲：先試矩形，c>hf 改 T 斷面（壓力區進腹板）。
+                        Mu_kNm: float, dt: float = None,
+                        member: str = "後拉場鑄") -> TFlexureResult:
+    """臺灣握裹預力抗彎；非握裹式(8-18)、非預力筋式(8-13A/8-14A)不適用。
 
     b 受壓翼緣有效寬、hf 翼緣厚、bw 腹板寬、dp 鋼腱有效深。
     中墩負彎矩 → 受壓區在底板（窄）→ 常進腹板需 T 斷面公式。
     """
-    fpy = 0.90 * fpu
-    k = 2 * (1.04 - fpy / fpu)
+    if member not in ("後拉場鑄", "廠製預鑄"):
+        raise ValueError("member 僅可為『後拉場鑄』或『廠製預鑄』")
+    phi = 0.95 if member == "後拉場鑄" else 1.0
     b1 = beta1(fc)
-    c_rect = Aps * fpu / (0.85 * fc * b1 * b + k * Aps * fpu / dp)
-    if c_rect <= hf:
+    p = Aps / (b * dp)
+    fsu = fpu * (1 - 0.28 / b1 * (p * fpu / fc))
+    a_rect = Aps * fsu / (0.85 * fc * b)
+    if a_rect <= hf:
         flanged = False
-        c = c_rect
-        a = b1 * c
-        fps = fpu * (1 - k * c / dp)
-        Mn = Aps * fps * (dp - a / 2) / 1e6
+        a = a_rect
+        idx = p * fsu / fc
+        Mn = Aps * fsu * dp * (1 - 0.6 * idx) / 1e6
+        flange_m = 0.0
+        bcomp = b
     else:
         flanged = True
-        c = (Aps * fpu - 0.85 * fc * (b - bw) * hf) / (0.85 * fc * b1 * bw + k * Aps * fpu / dp)
-        a = b1 * c
-        fps = fpu * (1 - k * c / dp)
-        Mn = (Aps * fps * (dp - a / 2)
-              + 0.85 * fc * (b - bw) * hf * (a / 2 - hf / 2)) / 1e6
+        Asf = 0.85 * fc * (b - bw) * hf / fsu
+        Asr = Aps - Asf
+        idx = Asr * fsu / (bw * dp * fc)
+        a = (Aps * fsu - 0.85 * fc * (b - bw) * hf) / (0.85 * fc * bw)
+        flange_m = 0.85 * fc * (b - bw) * hf * (dp - 0.5 * hf) / 1e6
+        Mn = Asr * fsu * dp * (1 - 0.6 * idx) / 1e6 + flange_m
+        bcomp = bw
+    limit = 0.36 * b1
+    over = idx > limit
+    if over:
+        Mn = (0.36 * b1 - 0.08 * b1 * b1) * fc * bcomp * dp * dp / 1e6 + flange_m
+    c = a / b1
     dt = dt if dt is not None else dp
     eps_t = (dt - c) / c * 0.003
-    if eps_t >= 0.005:
-        phi = 1.0
-    elif eps_t <= 0.002:
-        phi = 0.75
-    else:
-        phi = 0.75 + 0.25 * (eps_t - 0.002) / 0.003
     phiMn = phi * Mn
-    return TFlexureResult(c, flanged, a, fps, Mn, eps_t, phi, phiMn,
-                          phiMn / Mu_kNm, phiMn >= Mu_kNm)
+    return TFlexureResult(c, flanged, a, fsu, Mn, eps_t, phi, phiMn,
+                          phiMn / Mu_kNm if Mu_kNm else float("inf"),
+                          phiMn >= Mu_kNm, idx, limit, over, member)
 
 
 def pier_service_stress(Pe: float, section: Section, e: float, M_ext_kNm: float):

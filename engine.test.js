@@ -25,7 +25,7 @@ function chkEq(name, got, exp) {
   var c = BC.combinations(24800, 4000, M_LL);
   var s = BC.stresses(L.Pe, sec, t.e, c.Service_I);
   var sh = BC.shearWeb(L.Pe, sec, t.e, 40, 250, BC.taiwanContShearAt([40], 1.05, 'R', 5.065 * 24.5, 20, 2), 40000);   // h/2 斷面
-  var fx = BC.flexuralStrength(t, sec, 40, 8000, 250, 1880, c.Strength_I, L.Pe, t.e);
+  var fx = BC.flexuralStrength(t, sec, 40, 8000, 250, 1880, c.Strength_TW, L.Pe, t.e);
   var df = BC.deflection(40000, 29700, sec, 144, L.Pe, t.e, 56.7 * BC.taiwanPerLaneMoment(40) / ((1 + 0.33) * 2867 + 1860));
 
   chk('影響線 HS20卡車M', BC.taiwanTruckMoment(40), g.influence_simple_40m.truck_absmax_kNm, 5);
@@ -34,7 +34,7 @@ function chkEq(name, got, exp) {
   chk('影響線 卡車支承V（雙向）', BC.taiwanTruckShear(40), g.live_load_TW_HS20_40m.truck_V_support_kN, 0.1);
   chk('影響線 30m 每車道V（卡車控制）', BC.taiwanPerLaneShear(30), g.live_load_TW_HS20_40m.per_lane_V_30m_kN, 0.2);
   chk('L0 M_LL 2車道', M_LL, g.loads.M_LL_IM_2lane_kNm, 5);
-  chk('L0 Strength I', c.Strength_I, g.loads.StrengthI_kNm, 30);
+  chk('L0 Strength I', c.Strength_TW, g.loads.StrengthI_kNm, 30);
   chk('L0 Service I', c.Service_I, g.loads.ServiceI_kNm, 5);
   chk('B 損失%', L.loss_pct * 100, g.prestress.loss_pct, 0.3);
   chk('B Pe(kN)', L.Pe / 1e3, g.prestress.Pe_kN, 50);

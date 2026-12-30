@@ -48,7 +48,7 @@ VSCAN, VZONES = cont_shear_design_scan(
     [40], lambda x: (L.Pe / 1e3, 4 * ten.e * x * (40 - x) / 1600, L.Pe / 1e3 * (4 * ten.e / 1000 / 40) * (1 - x / 20)),
     _NoM2, W_DC, 20, 2, 2100, sec.yb, 40, 250, 2, 397.4, step=1.0, sec=sec)
 VMAX = max(VSCAN, key=lambda r: r.Av_s_req)
-fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_I"], L.Pe, ten.e)
+fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_TW"], L.Pe, ten.e)
 df = deflection_analysis(40000, 29700, sec, 144, L.Pe, ten.e,
                          56.7 * taiwan_per_lane_moment(40) / hl93_per_lane_moment(40))
 fa = fatigue_check(sec, L.Pe, ten.e, 28800, 3222, 40)
@@ -125,7 +125,7 @@ sections.append(("一、斷面性質（A1）", sec1))
 
 sec2 = f"""<p>2 設計車道（台灣 HS20-44，卡車<b>或</b>車道取大）：M<sub>LL+IM</sub> = 2 × {taiwan_per_lane_moment(40):,.0f} × 1.0 = <b>{M_LL:,.0f}</b> kN·m</p>
 <table class="props">
-<tr><td>Strength I</td><td>1.25 DC + 1.50 DW + 1.75 LL = <b>{c['Strength_I']:,.0f}</b> kN·m</td></tr>
+<tr><td>Strength TW</td><td>1.3[D＋1.67(L＋I)] = <b>{c['Strength_TW']:,.0f}</b> kN·m</td></tr>
 <tr><td>Service I</td><td>DC + DW + LL = <b>{c['Service_I']:,.0f}</b> kN·m</td></tr>
 <tr><td>Service III</td><td>DC + DW + 0.8 LL = <b>{c['Service_III']:,.0f}</b> kN·m</td></tr>
 </table><p class="note">台灣公路橋梁設計規範 §3.4/§3.6/§3.13。每車道 3,418 含衝擊 I=19.5%（卡車 2,860 控制 > 車道 2,680）。</p>"""
@@ -177,7 +177,7 @@ sections.append(("五、腹板抗剪（D1）", sec5))
 
 r_mn = row("公稱彎矩強度", r"M_n=A_{ps}f_{ps}(d_p-a/2)",
            r"21{,}280 \times 1{,}809 \times 1{,}809", f"{fx.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
-           f"φM_n={fx.phiMn:,.0f} ≥ M_u={c['Strength_I']:,.0f}（CR={fx.CR:.2f}）", fx.ok, "M1")
+           f"φM_n={fx.phiMn:,.0f} ≥ M_u={c['Strength_TW']:,.0f}（CR={fx.CR:.2f}）", fx.ok, "M1")
 sec6 = f"""<table class="props">
 <tr><td>β₁</td><td>{fx.beta1:.3f}</td><td>中性軸 c</td><td>{fx.c:.1f} mm（{'翼板內' if fx.in_flange else '進腹板'}）</td></tr>
 <tr><td>鋼腱應力 f<sub>ps</sub></td><td>{fx.fps:,.0f} MPa</td><td>延性 ε<sub>t</sub></td><td>{fx.eps_t:.4f}（φ={fx.phi:.2f}）</td></tr>
@@ -318,7 +318,7 @@ table.props td{{padding:4px 8px;border:0.5px solid #e5e7eb}} table.props td:nth-
 <div class="hdr"><h1>40m 後張預力混凝土箱梁　設計計算書</h1>
 <div class="meta">單跨簡支 L=40m｜f'c=40 MPa｜鋼腱 8組×19股（HS20-44 最小設計）｜2 設計車道 台灣 HS20-44｜
 由 bridgecalc 計算引擎自動產生・回歸驗證 32/32・16 章節（含施工 H1–H6）</div></div>
-<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎已於 2026-12-30 改依臺灣規範；橋面板、扭力與錨碇區尚未更新。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 {body}
 <div class="summary">設計結論：服務性底緣全壓（{sb:+.2f} MPa）、強度 CR={fx.CR:.2f}、剪力 φVn>Vu、撓度＜L/800 ——
 各項通過（抗剪依 109.01 §8.20，V_c 取 V_ci、V_cw 較小者，全長檢核）。連續梁中墩另案。</div>

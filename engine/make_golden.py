@@ -466,7 +466,7 @@ st, sb = stresses(L.Pe, sec, ten.e, c["Service_I"])
 # h/2 斷面腹板抗剪（109.01 §8.20）：V_u＝1.3[D+1.67(L+I)]、V_c＝min(V_ci, V_cw)、φ 0.90
 SROW_D1 = taiwan_cont_shear_at([40], 1.05, "R", sec.A / 1e6 * 24.5, 20, 2)
 sh = shear_web(L.Pe, sec, ten.e, 40, 250, SROW_D1, 40000)
-fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_I"], L.Pe, ten.e)
+fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_TW"], L.Pe, ten.e)
 w_LL_HS20 = 56.7 * taiwan_per_lane_moment(40) / hl93_per_lane_moment(40)   # 撓度等效 UDL 按比例 ≈ 34.2
 df = deflection_analysis(40000, 29700, sec, 144, L.Pe, ten.e, w_LL_HS20)
 R_LL_HS20 = 290 * taiwan_per_lane_shear(40) / 588          # 支承活載反力 HS20/HL-93 縮放 ≈ 179
@@ -681,7 +681,7 @@ def _staged_envelope_S2():
     im0 = max(range(len(rows)), key=lambda i: rows[i].Mu_pos)
     ima = max(range(len(a)), key=lambda i: a[i].Mu_pos)
     return {
-        "config": "40+40/w124.09/DW20/2車道/Δφ1.7 Trost/γ_DC 1.25|0.90、γ_DW 1.50|0.65",
+        "config": "40+40/w124.09/DW20/2車道/Δφ1.7 Trost/臺灣組合 I 1.3|0.90、活載 2.171",
         "mono_mid_Mu_pos_kNm": round(rows[im0].Mu_pos, 1),
         "mono_pier_Mu_neg_kNm": round(rows[ip].Mu_neg, 1),
         "sbs_mid_Mu_pos_kNm": round(a[ima].Mu_pos, 1),
@@ -692,9 +692,9 @@ def _staged_envelope_S2():
         "pss_pier_Mu_neg_kNm": round(b[ip].Mu_neg, 1),
         "pss_pier_Mu_pos_kNm": round(b[ip].Mu_pos, 1),
         "pss_pier_gov_pos": b[ip].gov_pos,
-        "_note": "逐跨施工使跨中 Mu⁺ 較一次成形大 43%，由 t₁ 控制(剛合龍時自重全為簡支值、活載已作用於連續體系)。"
-                 "簡支時張拉：長期中墩 Mu⁺ +263＞0→需正彎矩接頭(AASHTO 5.14.1.4.9a：max(係數化正束制彎矩,0.6M_cr))；"
-                 "自重對正彎矩有利須取 γ_min 0.90，若仍乘 1.25 得 −9,394 會誤判無需接頭。"
+        "_note": "逐跨施工使跨中 Mu⁺ 較一次成形大 42%，由 t₁ 控制(剛合龍時自重全為簡支值、活載已作用於連續體系)。"
+                 "簡支時張拉：長期中墩 Mu⁺＝0.90×(−21,878)＋M₂ 18,953＝−737；接頭仍須設，由下限 0.6M_cr 控制(AASHTO 5.14.1.4.5、.9a)；"
+                 "恆載對正彎矩有利時取 0.90（引擎採用值，規範未明定），若乘 1.3 會低估墩頂正彎矩。"
                  "AASHTO 5.14.1.4.2 束制彎矩有利時不得計入→兩狀態取不利即自動滿足。"}
 
 
@@ -741,13 +741,13 @@ def _staged_shear_S3():
 
 
 def _pos_moment_conn_S4():
-    """連續橫隔梁正彎矩接頭（AASHTO 5.14.1.4.9a／.4）：40+40 簡支張拉中墩 Mu⁺ 263（staged_envelope_S2）。"""
+    """連續橫隔梁正彎矩接頭（AASHTO 5.14.1.4.9a／.4）：示範輸入 Mu⁺ 263（函式對照用；S2 改臺灣係數後為 −737，同樣由 0.6Mcr 控制）。"""
     a = positive_moment_connection(262.9, sec.I, sec.yb, 40.0, d=sec.h - 80)
     b = positive_moment_connection(262.9, sec.I, sec.yb, 40.0, age_days=90, d=sec.h - 80)
     return {"fr_MPa": round(a.fr, 4), "Mcr_kNm": round(a.Mcr, 1), "gov": a.governs, "M_req_kNm": round(a.M_req, 1),
             "As_est_mm2": round(a.As_est, 0), "gov_90d": b.governs, "M_req_90d_kNm": round(b.M_req, 1),
             "_note": "M_cr＝f_r·I_g/y_t：總毛斷面、橫隔梁混凝土 f_r 0.63√f'c、不計預力(C5.14.1.4.9a)。"
-                     "實際正束制 263 ≪ 0.6M_cr 5,913 → 最小量控制；90 天簡化要 1.2M_cr 11,826——省計算不省鋼筋。"}
+                     "示範輸入 263 ≪ 0.6M_cr 5,913 → 最小量控制；90 天簡化要 1.2M_cr 11,826——省計算不省鋼筋。"}
 
 
 def _durability_cover_T12():
@@ -1027,7 +1027,7 @@ golden = {
     },
     "loads": {
         "M_LL_IM_2lane_kNm": round(M_LL),
-        "StrengthI_kNm": round(c["Strength_I"]),
+        "StrengthI_kNm": round(c["Strength_TW"]),
         "ServiceI_kNm": round(c["Service_I"]),
         "ServiceIII_kNm": round(c["Service_III"]),
     },

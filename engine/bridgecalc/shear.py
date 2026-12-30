@@ -18,10 +18,10 @@ from dataclasses import dataclass
 from math import sqrt, inf
 from .model import Section
 from . import allowables
+from .loads import G_TW, G_TW_LL
 
 KGCM2 = 0.0980665            # 1 kgf/cm² ＝ 0.0980665 MPa
 PHI_V_TW = 0.90              # §8.14 剪力
-G_TW, G_TW_LL = 1.3, 1.67    # 表 3.3 強度組合 I：1.3[β_D·D + 1.67(L+I)]，撓曲構材 β_D＝1.0
 G_LL_S3 = 0.80               # AASHTO Service III 活載因數（主拉應力參考檢核）
 
 

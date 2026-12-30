@@ -63,10 +63,11 @@ def test_phi_depth_and_load_factors_hand():
     near(factored_TW(-100.0, 50.0), 1.3 * (-100 + 83.5))              # β_D＝1.0：恆載不分有利、不利
 
 
-def test_moment_envelope_keeps_AASHTO_factors():
-    """載重因數只改抗剪：抗彎包絡仍是 1.25/0.90、1.50/0.65、1.75。"""
+def test_moment_envelope_uses_TW_factors():
+    """抗彎包絡也用臺灣組合 I：恆載不利 1.3、活載 2.171（2026-12-30 起，TC0710 A）。"""
     r = influence_cont.taiwan_cont_envelope([40, 40], W, 20, 2, n_per_span=4)[2]
-    near(r.Mu_pos, 1.25 * r.M_dc + 1.5 * r.M_dw + 1.75 * r.M_ll_pos, 1e-9)
+    assert r.M_dc > 0 and r.M_dw > 0
+    near(r.Mu_pos, 1.3 * (r.M_dc + r.M_dw) + 2.171 * r.M_ll_pos, 1e-9)
 
 
 def test_principal_tension_only_AASHTO_reference():

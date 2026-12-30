@@ -11,7 +11,7 @@
   },
   "loads": {
     "M_LL_IM_2lane_kNm": 6837,
-    "StrengthI_kNm": 48965,
+    "StrengthI_kNm": 52283,
     "ServiceI_kNm": 35637,
     "ServiceIII_kNm": 34270
   },
@@ -41,10 +41,10 @@
     "sigma1_limit_AASHTO": 1.83
   },
   "flexure_M1": {
-    "c_mm": 185.1,
-    "fps_MPa": 1809,
-    "Mn_kNm": 69637,
-    "CR": 1.42
+    "c_mm": 186.8,
+    "fps_MPa": 1815,
+    "Mn_kNm": 69812,
+    "CR": 1.27
   },
   "deflection": {
     "LBR_pct": 91.3,
@@ -150,18 +150,18 @@
     "span_max_sigma_top_x_m": 24.0,
     "span_max_sigma_bot_noM2_MPa": -3.38,
     "span_max_sigma_bot_noM2_x_m": 6.0,
-    "pos_Mu_max_kNm": 37572,
+    "pos_Mu_max_kNm": 40159,
     "pos_Mu_max_x_m": 17.0,
-    "pier_Mu_kNm": 30109,
-    "pier_Mu_noM2_kNm": 47463,
-    "pier_c_mm": 716,
+    "pier_Mu_kNm": 33062,
+    "pier_Mu_noM2_kNm": 50416,
+    "pier_c_mm": 759,
     "pier_flanged": true,
-    "pier_fps_MPa": 1671,
-    "pier_Mn_kNm": 31081,
-    "pier_phiMn_kNm": 31081,
-    "pier_CR": 1.03,
-    "pier_CR_noM2": 0.65,
-    "pier_inadequate": false,
+    "pier_fps_MPa": 1737,
+    "pier_Mn_kNm": 31997,
+    "pier_phiMn_kNm": 30397,
+    "pier_CR": 0.92,
+    "pier_CR_noM2": 0.6,
+    "pier_inadequate": true,
     "adj_M2_pier_kNm": 6234,
     "adj_span_max_sigma_bot_MPa": -3.91,
     "_note": "2026-09-17 二次校正：外力改引擎實算（taiwan_cont_envelope：自重 A×24.5、SDL 20、HS20-44 2車道、負彎矩車道 2 集中載重、衝擊依跨長）。算例原估活載 12,000/−15,000 → 實算 5,510/−5,966。M2 力法全長正彎矩；全線服務性通過；中墩 Mu 含 M2 → CR 1.05✓（不計 M2 為 0.67✗）"
@@ -207,8 +207,8 @@
     "three_span_pier1_lane_neg": -1832.1,
     "three_span_pier1_truck_neg": -1134.31,
     "three_span_pier1_I_neg": 0.208482,
-    "env_min_Mu_neg_kNm": -47463.1,
-    "env_max_Mu_pos_kNm": 30457.3,
+    "env_min_Mu_neg_kNm": -50415.6,
+    "env_max_Mu_pos_kNm": 33043.6,
     "env_max_Ms_pos_x_m": 16.0,
     "lane_reduction_3": 0.9,
     "lane_reduction_4": 0.75,
@@ -250,15 +250,15 @@
     "I_rel_pier": 1.274527,
     "bot_t_x36": 300.0,
     "numeric0_M2_pier": 14184.79,
-    "numeric0_env_pier_Mu_neg": -47463.1,
+    "numeric0_env_pier_Mu_neg": -50415.6,
     "step_EI_dl_pier_w10": -2406.349,
     "step_EI_point_p20": -4.616402,
     "haunch_M2_pier_default": 14871.3,
     "haunch_M2_pier_dual": 17139.9,
     "haunch_env_pier_M_dc": -26353.6,
     "haunch_env_pier_M_ll_neg": -6283.4,
-    "haunch_env_pier_Mu_neg": -50252.7,
-    "haunch_env_x16_Mu_pos": 29587.6,
+    "haunch_env_pier_Mu_neg": -53373.7,
+    "haunch_env_x16_Mu_pos": 32138.9,
     "_note": "底板 200→400（墩心）線性加厚、單側 8 m；階梯 EI（墩兩側 8 m 內 2 倍）解析值 −2,406.349（w=10）"
   },
   "cont_shear_taiwan": {
@@ -576,8 +576,8 @@
     "dv_x_slip": 0.0,
     "dv_x_P_kN": 12082.3,
     "M2_pier_kNm": 17564.3,
-    "pier_Mu_kNm": 29898.8,
-    "pier_CR": 1.04,
+    "pier_Mu_kNm": 32851.3,
+    "pier_CR": 0.925,
     "slip_capped_dsigma": 153.0,
     "slip_capped": true,
     "_note": "算例假設 f_pe 1,180（短期 60 估）；精算墩頂 f_pe≈1,126（摩擦 103＋ES 12＋長期 155）→ P 12,558→約 11,975；M2 上升（頂板腱 M2 為負）、A_ps 改實際 10,640 → CR 約 1.04"
@@ -765,18 +765,18 @@
     "_note": "M(∞)=M_I+λ(M_II−M_I)。跨中 15,880＝連續值的128%(保留部分簡支正彎矩)、墩頂 −17,878＝連續值的72%——逐跨施工把不利處從墩頂搬到跨中，兩頭都要設計。🔑 束制彎矩 ΔM=λ(M_II−M_I) 不對應外載故支承間必為線性，這是本項最強的自我驗證。M₂ 在簡支張拉時＝0(靜定)，連續後由潛變生成 λ·M₂,cont；🔴M₂,cont 須以各跨簡支拋物線算(力法 26,311＝閉合解 P·a)，2026-09-18 首版誤用連續腱線形得 14,185。長期墩頂合計 +1,075 為**正彎矩**→需正彎矩接頭(AASHTO 5.14.1.4.9a；C5.14.1.4.5 早合龍時梁持續上拱致連續橫隔梁底開裂)。🔴 決定 λ 的是**剩餘**潛變 Δφ 而非 φ(∞)：7天合龍 λ=0.729 vs 180天 λ=0.428，趕工早合龍反而使墩頂更不利(−18,097 vs −10,613，差71%)。"
   },
   "staged_envelope_S2": {
-    "config": "40+40/w124.09/DW20/2車道/Δφ1.7 Trost/γ_DC 1.25|0.90、γ_DW 1.50|0.65",
-    "mono_mid_Mu_pos_kNm": 30457.3,
-    "mono_pier_Mu_neg_kNm": -47463.1,
-    "sbs_mid_Mu_pos_kNm": 43646.8,
+    "config": "40+40/w124.09/DW20/2車道/Δφ1.7 Trost/臺灣組合 I 1.3|0.90、活載 2.171",
+    "mono_mid_Mu_pos_kNm": 33043.6,
+    "mono_pier_Mu_neg_kNm": -50415.6,
+    "sbs_mid_Mu_pos_kNm": 46775.4,
     "sbs_mid_x_m": 18.0,
     "sbs_mid_gov": "t1",
-    "sbs_pier_Mu_neg_kNm": -38787.1,
+    "sbs_pier_Mu_neg_kNm": -41392.6,
     "sbs_pier_gov_neg": "inf",
-    "pss_pier_Mu_neg_kNm": -19834.3,
-    "pss_pier_Mu_pos_kNm": 262.9,
+    "pss_pier_Mu_neg_kNm": -22439.7,
+    "pss_pier_Mu_pos_kNm": -737.1,
     "pss_pier_gov_pos": "inf",
-    "_note": "逐跨施工使跨中 Mu⁺ 較一次成形大 43%，由 t₁ 控制(剛合龍時自重全為簡支值、活載已作用於連續體系)。簡支時張拉：長期中墩 Mu⁺ +263＞0→需正彎矩接頭(AASHTO 5.14.1.4.9a：max(係數化正束制彎矩,0.6M_cr))；自重對正彎矩有利須取 γ_min 0.90，若仍乘 1.25 得 −9,394 會誤判無需接頭。AASHTO 5.14.1.4.2 束制彎矩有利時不得計入→兩狀態取不利即自動滿足。"
+    "_note": "逐跨施工使跨中 Mu⁺ 較一次成形大 42%，由 t₁ 控制(剛合龍時自重全為簡支值、活載已作用於連續體系)。簡支時張拉：長期中墩 Mu⁺＝0.90×(−21,878)＋M₂ 18,953＝−737；接頭仍須設，由下限 0.6M_cr 控制(AASHTO 5.14.1.4.5、.9a)；恆載對正彎矩有利時取 0.90（引擎採用值，規範未明定），若乘 1.3 會低估墩頂正彎矩。AASHTO 5.14.1.4.2 束制彎矩有利時不得計入→兩狀態取不利即自動滿足。"
   },
   "duct_size_T83": {
     "ratio_19x152_id100": 2.9526,
@@ -789,10 +789,10 @@
     "_note": "表 8.3 與 PTI Table 4.4 列的都是**內徑**，外徑依廠商(PTI §4.4.5)；排列用外徑、面積比用內徑。參考橋 φ100 是內徑，排列檢核把它當外徑用→偏不保守，須輸入廠商外徑。"
   },
   "cont_envelope_gamma_min": {
-    "x28_Mu_neg_kNm": -162.9,
-    "x32_Mu_pos_kNm": 343.0,
-    "pier_Mu_pos_kNm": -24936.7,
-    "x20_Mu_neg_kNm": 9858.3,
+    "x28_Mu_neg_kNm": -901.9,
+    "x32_Mu_pos_kNm": 1225.3,
+    "pier_Mu_pos_kNm": -25936.7,
+    "x20_Mu_neg_kNm": 9730.4,
     "_note": "2026-09-19 前恆載一律 1.25/1.50：x=28 Mu⁻ +1,529（判無負彎矩）→ −163；x=32 Mu⁺ −1,591 → +343；墩頂 Mu⁺ −37,023 → −24,937。控制斷面（跨中正、墩頂負）不變，golden 既有項零變動。"
   },
   "staged_shear_S3": {
@@ -1032,7 +1032,7 @@
     "As_est_mm2": 8604.0,
     "gov_90d": "1.2Mcr",
     "M_req_90d_kNm": 11825.7,
-    "_note": "M_cr＝f_r·I_g/y_t：總毛斷面、橫隔梁混凝土 f_r 0.63√f'c、不計預力(C5.14.1.4.9a)。實際正束制 263 ≪ 0.6M_cr 5,913 → 最小量控制；90 天簡化要 1.2M_cr 11,826——省計算不省鋼筋。"
+    "_note": "M_cr＝f_r·I_g/y_t：總毛斷面、橫隔梁混凝土 f_r 0.63√f'c、不計預力(C5.14.1.4.9a)。示範輸入 263 ≪ 0.6M_cr 5,913 → 最小量控制；90 天簡化要 1.2M_cr 11,826——省計算不省鋼筋。"
   },
   "durability_cover_T12": {
     "gen50_II_wc045_table": 35,

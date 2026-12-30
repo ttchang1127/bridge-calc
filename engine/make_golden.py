@@ -40,7 +40,7 @@ from bridgecalc import (Section, Tendon, box_slab_thickness_TW, compute_losses, 
                         pier_cap_tendon_segs, top_slab_tendon_check,
                         section_from_dims, haunch_profile, ContFlex,
                         cont_shear_il, cont_dl_shear, taiwan_cont_live_shear, taiwan_cont_shear_at,
-                        secondary_shear, design_shear_with_V2, shear_web_at, taiwan_rear_spacings,
+                        secondary_shear, design_shear_with_V2, shear_section_TW, secondary_moment_at, taiwan_rear_spacings,
                         anchor_slip_loss, pier_cap_tendon_force, cont_shear_design_scan,
                         groups_prestress_at, stirrup_max_spacing_TW, tendon_slip_loss,
                         segmented_tendon_force, segmented_friction_profile,
@@ -205,24 +205,25 @@ def _variable_section_haunch():
     }
 
 
+def _shear_dict(sh):
+    """每腹板抗剪結果（kN、MPa）；Vci＝None 表示不控制（M_max≈0 或該側不適用）。"""
+    inf = float("inf")
+    return {"d_mm": round(sh.d, 1), "Vu_kN": round(sh.Vu / 1e3, 2), "fpc": round(sh.fpc, 4), "Vp_kN": round(sh.Vp / 1e3, 2),
+            "Vcw_kN": round(sh.Vcw / 1e3, 2), "Vci_kN": None if sh.Vci == inf else round(sh.Vci / 1e3, 2),
+            "Vci_side": sh.Vci_side, "governs": sh.governs, "Vs_req_kN": round(sh.Vs_req / 1e3, 2),
+            "Av_s_req": round(sh.Av_s_req, 4), "sigma1_S3": round(sh.sigma1, 3), "sigma1_limit": round(sh.sigma1_limit, 3)}
+
+
 def _cont_shear_taiwan():
-    """連續梁剪力：影響線、DL、HS20-44 活載、次剪力 V2 與算例墩左側 d_v 斷面腹板抗剪。"""
+    """連續梁剪力：影響線、DL、HS20-44 活載、次剪力 V2 與算例墩左側 h/2 斷面腹板抗剪（109.01 §8.20）。"""
     sp = [40, 40]
     bot, top = _cont_case_groups()
     fm = continuous_prestress(sp, [bot, top])
-    x = 40 - 1.512                                   # d_v = max(0.9 d_p, 0.72h) = 0.72×2100（d_p=ȳb−e 較小）
-    P = Pe = Ps = 0.0
-    for g in (bot, top):
-        for sg in g.segs:
-            if sg.x1 <= x <= sg.x2:
-                P += g.P
-                Pe += g.P * sg.e(x)
-                Ps += g.P * sg.slope(x) / 1000
-                break
+    x = 40 - 1.05                                    # h/2（§8.20.1 4.）
+    P, e, Ps = groups_prestress_at([bot, top])(x)
     row = taiwan_cont_shear_at(sp, x, "L", sec.A / 1e6 * 24.5, 20, 2)
-    V2 = secondary_shear(fm, sp, x, "L")
-    Vu = design_shear_with_V2(row.Vu_pos, row.Vu_neg, V2)
-    sh = shear_web_at(P * 1e3, sec, Ps / P, 40, 250, 1512, Vu / 2 * 1e3, 2)
+    V2, M2 = secondary_shear(fm, sp, x, "L"), secondary_moment_at(fm, sp, x)
+    sh = shear_section_TW(P, e, Ps / P, sec, row, 40, 250, 2, M2, V2)
     lvL = taiwan_cont_live_shear(sp, 40, "L")
     lvS = taiwan_cont_live_shear([40], 0, "R")
     lv3 = taiwan_cont_live_shear([30, 40, 30], 30, "R")
@@ -234,13 +235,39 @@ def _cont_shear_taiwan():
         "single_truck": round(lvS.truck_pos, 2), "single_lane": round(lvS.lane_pos, 2),
         "three_pier1R_lane_pos": round(lv3.lane_pos, 2), "three_pier1R_I": round(lv3.I, 6),
         "case_x_m": x, "case_V_dc": round(row.V_dc, 2), "case_V_ll_neg": round(row.V_ll_neg, 2),
-        "case_Vu_neg": round(row.Vu_neg, 2), "case_V2": round(V2, 2), "case_Vu_design": round(Vu, 2),
-        "case_P_slope_kN": round(Ps, 2), "case_Vp_per_web_kN": round(sh.Vp / 1e3, 2),
-        "case_sigma1": round(sh.sigma1, 3), "case_Vcw_kN": round(sh.Vcw / 1e3, 2), "case_Av_s_req": round(sh.Av_s_req, 4),
-        "case_phiVn_D16x2_s250_kN": round(phiVn(sh.Vcw, 397.4 / 250, 1512) / 1e3, 1),
-        "case_phiVn_D16x2_s200_kN": round(phiVn(sh.Vcw, 397.4 / 200, 1512) / 1e3, 1),
-        "_note": "算例雙系統 40+40 墩左 d_v 斷面：每腹板 Vu 2,876 kN；D16×2@250 φVn 2,766✗、@200 2,980✓；V2 +434 於墩左有利→不折減",
+        "case_Vu_neg": round(row.Vu_neg, 2), "case_V2": round(V2, 2), "case_M2": round(M2, 1),
+        "case_Vu_design": round(sh.direction * sh.Vu * 2 / 1e3, 2),
+        "case_P_slope_kN": round(Ps, 2), "case": _shear_dict(sh),
+        "case_phiVn_D16x2_s250_kN": round(phiVn(sh.Vc, 397.4 / 250, sh.d) / 1e3, 1),
+        "case_phiVn_D16x2_s600_kN": round(phiVn(sh.Vc, 397.4 / 600, sh.d) / 1e3, 1),
+        "_note": "算例雙系統 40+40 墩左 h/2 斷面；V2 於墩左有利→不折減。2026-12-24 改依 109.01 §8.20（V_ci、V_cw 0.93、φ 0.90、1.3[D+1.67L]）",
     }
+
+
+def _shear_vci_sections():
+    """V_ci／V_cw 各控制的斷面（簡支、低預力、兩跨、三跨連續）；期望值另由 tests/shear_independent.py 獨立重算。"""
+    out = []
+    w_dc = sec.A / 1e6 * 24.5
+    P, L = 23700.0, 40.0
+    for x in (1.05, 5.0, 10.0, 13.3, 17.0):
+        r = taiwan_cont_shear_at([L], x, "R", w_dc, 20, 2)
+        out.append(dict(case="simple", x=x, **_shear_dict(shear_section_TW(P, 4 * 1109 * x * (L - x) / L ** 2,
+                                                                         4 * 1.109 / L * (1 - 2 * x / L), sec, r, 40, 250, 2))))
+    c1, c2 = -(800 + 100) / 15 ** 2, -(800 + 500) / 20 ** 2
+    three = [TendonGroup(21000, [parabola_seg(0, 30, 15, 800, c1), parabola_seg(30, 70, 50, 700, c2),
+                                 parabola_seg(70, 100, 85, 800, c1)])]
+    for name, sp, g, xs in (("two", [40, 40], list(_cont_case_groups()), (5.0, 12.0, 33.0, 38.95, 41.05)),
+                            ("three", [30, 40, 30], three, (12.0, 28.95, 45.0, 68.95))):
+        fm = continuous_prestress(sp, g)
+        for x in xs:
+            P, e, Ps = groups_prestress_at(g)(x)
+            r = taiwan_cont_shear_at(sp, x, "R", w_dc, 20, 2)
+            out.append(dict(case=name, x=x, **_shear_dict(shear_section_TW(P, e, Ps / P, sec, r, 40, 250, 2, secondary_moment_at(fm, sp, x),
+                                                                          secondary_shear(fm, sp, x, "R")))))
+    # 外力彎矩全為負、加 M2 後才下緣受拉：控制側要含 M2 判斷
+    out.append(dict(case="m2_side", x=32.0, **_shear_dict(shear_section_TW(
+        15000.0, -400.0, 0.0, sec, taiwan_cont_shear_at([40, 40], 32.0, "R", w_dc, 20, 2), 40, 250, 2, 17000.0, 531.25))))
+    return out
 
 
 def _rear_axle_scan():
@@ -261,9 +288,9 @@ def _rear_axle_scan():
     }
 
 
-def _simple_shear_dv():
-    """簡支 40 m 近支承 d_v 斷面設計剪力（analyzer ⑤ 自動帶入 Vu）：DL 解析＋HS20-44（衝擊長度＝至較遠支點）。"""
-    L, x = 40.0, 1.692
+def _simple_shear_h2():
+    """簡支 40 m 近支承 h/2 斷面設計剪力（analyzer ⑤ 自動帶入 Vu）：DL 解析＋HS20-44（衝擊長度＝至較遠支點）。"""
+    L, x = 40.0, 1.05
     w_dc = sec.A / 1e6 * 24.5
     r = taiwan_cont_shear_at([L], x, "R", w_dc, 20, 2)
     lv = taiwan_cont_live_shear([L], x, "R")
@@ -271,7 +298,7 @@ def _simple_shear_dv():
         "x_m": x, "V_dc": round(r.V_dc, 3), "V_dw": round(r.V_dw, 3), "truck": round(lv.truck_pos, 3),
         "lane": round(lv.lane_pos, 3), "I": round(r.I, 6), "V_ll": round(r.V_ll_pos, 3),
         "Vu_total": round(r.Vu_pos, 2), "Vu_per_web": round(r.Vu_pos / 2, 2),
-        "_note": "analyzer ⑤ Vu 自動帶入值；算例_腹板抗剪 2,329 係等值均布活載 42.5 kN/m＋SDL 因數 1.25 之近似",
+        "_note": "analyzer ⑤ Vu 自動帶入值；V_u＝1.3[D+1.67(L+I)]（109.01 表 3.3）",
     }
 
 
@@ -315,13 +342,14 @@ def _cont_shear_scan():
     worst = max(rows, key=lambda r: r.Av_s_req)
     return {
         "n_rows": len(rows), "worst_x": round(worst.x, 3), "worst_Av_s": round(worst.Av_s_req, 4),
-        "worst_s": worst.s_pick, "worst_halved": worst.halved,
+        "worst_s": worst.s_pick, "worst_halved": worst.halved, "worst_governs": worst.governs,
+        "n_Vci": sum(r.governs == "Vci" for r in rows),
         "anchorL_Vp": round(a_l.Vp_web, 1), "anchorR_Vp": round(a_r.Vp_web, 1),
         "anchorL_s": a_l.s_pick, "anchorR_s": a_r.s_pick,
         "zones": [[round(z[0], 3), round(z[1], 3), z[2]] for z in zones],
         "max_spacing_halved": stirrup_max_spacing_TW(1e6, 40, 250, 1512, 2100)[0],
         "max_spacing_normal": stirrup_max_spacing_TW(5e5, 40, 250, 1512, 2100)[0],
-        "_note": "中墩兩側須 @200（V_s 超 0.33√f'c·b·d_v → 上限減半 300）；頂板腱錨碇左側 V_p 驟減 → 需 @400，右側 @500",
+        "_note": "109.01 §8.20：跨中區由 V_ci 控制（n_Vci 斷面數），墩旁由 V_cw 控制；頂板腱錨碇左右 V_p 驟變",
     }
 
 
@@ -435,10 +463,9 @@ M_LL = lane_live_load(taiwan_per_lane_moment(40), 2, 1.0)   # HS20-44 2 車道 =
 L = compute_losses(ten, sec, M_DC, M_DW)
 c = combinations(M_DC, M_DW, M_LL)
 st, sb = stresses(L.Pe, sec, ten.e, c["Service_I"])
-# d_v 斷面設計剪力：引擎實算（DL 解析＋HS20-44 取大、衝擊長度＝至較遠支點）÷2 腹板 ≈ 2,298
-# （原為「按 HS20/HL-93 縮放 ≈ 2,069」；算例_腹板抗剪的 2,329 係等值均布活載 42.5 kN/m＋SDL 因數 1.25 之近似）
-Vu_HS20 = taiwan_cont_shear_at([40], 1.692, "R", sec.A / 1e6 * 24.5, 20, 2).Vu_pos / 2
-sh = shear_web(L.Pe, sec, ten.e, 40, 250, 1692, Vu_HS20 * 1e3, 1692, 40000)
+# h/2 斷面腹板抗剪（109.01 §8.20）：V_u＝1.3[D+1.67(L+I)]、V_c＝min(V_ci, V_cw)、φ 0.90
+SROW_D1 = taiwan_cont_shear_at([40], 1.05, "R", sec.A / 1e6 * 24.5, 20, 2)
+sh = shear_web(L.Pe, sec, ten.e, 40, 250, SROW_D1, 40000)
 fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_I"], L.Pe, ten.e)
 w_LL_HS20 = 56.7 * taiwan_per_lane_moment(40) / hl93_per_lane_moment(40)   # 撓度等效 UDL 按比例 ≈ 34.2
 df = deflection_analysis(40000, 29700, sec, 144, L.Pe, ten.e, w_LL_HS20)
@@ -706,11 +733,11 @@ def _staged_shear_S3():
     r0, z0 = cont_shear_design_scan(*args, **kw)
     r1, z1 = cont_shear_design_scan(*args, stage_lam=lam, **kw)
     return {
-        "end_dv_Vu_web_mono": round(r0[0].Vu_web, 1), "end_dv_Vu_web_sbs": round(r1[0].Vu_web, 1),
+        "end_h2_Vu_web_mono": round(r0[0].Vu_web, 1), "end_h2_Vu_web_sbs": round(r1[0].Vu_web, 1),
         "end_zone_s_mono": z0[0][2], "end_zone_s_sbs": z1[0][2], "end_zone_to_sbs": round(z1[0][1], 3),
         "zones_sbs": [[round(z[0], 3), round(z[1], 3), z[2]] for z in z1],
-        "_note": "逐跨施工剛合龍時自重剪力為簡支 wL/2(>連續 3wL/8)，端支承 d_v Vu/腹板 2,053→2,441(+19%)，"
-                 "端部 0–4.5 m 箍筋 @450→@250。束制剪力 λ(V_II−V_I) 每跨常數(束制彎矩線性)。"}
+        "_note": "逐跨施工剛合龍時自重剪力為簡支 wL/2（>連續 3wL/8），端支承 V_u 較大；"
+                 "V_ci 的 V_d、f_d、M_max 同步用 t₁／∞ 兩狀態。束制剪力 λ(V_II−V_I) 每跨常數（束制彎矩線性）。"}
 
 
 def _pos_moment_conn_S4():
@@ -1011,9 +1038,10 @@ golden = {
         "Pe_min_kN": round(Pe_min_zero_tension(sec, ten.e, c["Service_I"]) / 1e3),
     },
     "service": {"sigma_bot_MPa": round(sb, 2), "sigma_top_MPa": round(st, 2)},
-    "shear_D1": {"fpc_MPa": round(sh.fpc, 2), "Vp_kN": round(sh.Vp / 1e3),
-                 "sigma1_MPa": round(sh.sigma1, 2), "Vcw_kN": round(sh.Vcw / 1e3),
-                 "Vs_req_kN": round(sh.Vs_req / 1e3)},
+    "shear_D1": {"x_m": 1.05, "Vu_kN": round(sh.Vu / 1e3), "fpc_MPa": round(sh.fpc, 2), "Vp_kN": round(sh.Vp / 1e3),
+                 "Vcw_kN": round(sh.Vcw / 1e3), "Vci_kN": round(sh.Vci / 1e3), "governs": sh.governs,
+                 "Vs_req_kN": round(sh.Vs_req / 1e3), "Av_s_req": round(sh.Av_s_req, 3),
+                 "sigma1_S3_MPa": round(sh.sigma1, 2), "sigma1_limit_AASHTO": round(sh.sigma1_limit, 2)},
     "flexure_M1": {"c_mm": round(fx.c, 1), "fps_MPa": round(fx.fps),
                    "Mn_kNm": round(fx.Mn), "CR": round(fx.CR, 2)},
     "deflection": {"LBR_pct": round(df.LBR * 100, 1), "delta_LL_mm": round(df.d_LL, 1),
@@ -1066,7 +1094,8 @@ golden = {
     "variable_section_haunch": _variable_section_haunch(),
     "cont_shear_taiwan": _cont_shear_taiwan(),
     "rear_axle_scan": _rear_axle_scan(),
-    "simple_shear_dv": _simple_shear_dv(),
+    "simple_shear_h2": _simple_shear_h2(),
+    "shear_vci_sections": _shear_vci_sections(),
     "pier_cap_tendon_losses": _pier_cap_tendon_losses(),
     "cont_shear_scan": _cont_shear_scan(),
     "tendon_slip_G1": _tendon_slip_G1(),

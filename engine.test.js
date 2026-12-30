@@ -24,8 +24,7 @@ function chkEq(name, got, exp) {
   var L = BC.computeLosses(t, sec, 24800, 4000);
   var c = BC.combinations(24800, 4000, M_LL);
   var s = BC.stresses(L.Pe, sec, t.e, c.Service_I);
-  var Vu = BC.taiwanContShearAt([40], 1.692, 'R', 5.065 * 24.5, 20, 2).Vu_pos / 2;   // d_v 斷面實算÷2 腹板 ≈ 2,298
-  var sh = BC.shearWeb(L.Pe, sec, t.e, 40, 250, 1692, Vu * 1e3, 1692, 40000);
+  var sh = BC.shearWeb(L.Pe, sec, t.e, 40, 250, BC.taiwanContShearAt([40], 1.05, 'R', 5.065 * 24.5, 20, 2), 40000);   // h/2 斷面
   var fx = BC.flexuralStrength(t, sec, 40, 8000, 250, 1880, c.Strength_I, L.Pe, t.e);
   var df = BC.deflection(40000, 29700, sec, 144, L.Pe, t.e, 56.7 * BC.taiwanPerLaneMoment(40) / ((1 + 0.33) * 2867 + 1860));
 
@@ -142,8 +141,23 @@ function chkEq(name, got, exp) {
   chk('C1 底緣σ', s.sb, g.service.sigma_bot_MPa, 0.06);
   chk('C1 頂緣σ', s.st, g.service.sigma_top_MPa, 0.06);
   chk('D1 fpc', sh.fpc, g.shear_D1.fpc_MPa, 0.05);
-  chk('D1 Vcw', sh.Vcw / 1e3, g.shear_D1.Vcw_kN, 15);
-  chk('D1 σ1', sh.sigma1, g.shear_D1.sigma1_MPa, 0.1);
+  chk('D1 Vu', sh.Vu / 1e3, 2535.6, 1);              // 期望值：tests/shear_independent.py 獨立重算
+  chk('D1 Vcw', sh.Vcw / 1e3, 2610.1, 2);
+  chk('D1 Vci', sh.Vci / 1e3, 7643, 30);
+  chkEq('D1 控制', sh.governs, g.shear_D1.governs);
+  chk('D1 Vs', sh.Vs_req / 1e3, 207.2, 3);
+  chk('D1 σ1（AASHTO 參考）', sh.sigma1, 0.227, 0.005);
+  chk('D1 φVn @250', BC.phiVn(sh.Vc, 397.4 / 250, sh.d) / 1e3, 3358.5, 3);
+  // 公式手算（kgf、cm 制；見 tests/test_shear_tw.py）
+  chk('0.93√f\'c 換算', BC.sqrtFcTW(0.93, 40), 1.8419306811, 1e-9);
+  chk('Vcw 手算', BC.VcwTW(40, 23700e3 / 5.065e6, 250, 1680, 980665) / 9.80665, 239006.327780, 1e-3);
+  var McrH = BC.McrTW(40, 150 * 0.0980665, 90 * 0.0980665, 3.287e12, 1329);
+  chk('Mcr 手算', McrH / 98.0665, 228318926.889, 1);
+  chk('Vci 手算', BC.VciTW(40, 250, 1680, 50000 * 9.80665, 60000 * 9.80665, 3e8 * 98.0665, McrH) / 9.80665, 109235.631624, 1e-3);
+  chk('Vci 下限', BC.VciTW(40, 250, 1680, 9806.65, 4903.325, 3e8 * 98.0665, McrH) / 9.80665, 38170.8175672, 1e-3);
+  chkEq('Mmax＝0 不控制', BC.VciTW(40, 250, 1680, 1e5, 1e5, 0, McrH), Infinity);
+  chk('強度組合 I', BC.factoredTW(100, 50), 1.3 * (100 + 1.67 * 50), 1e-12);
+  chkEq('停用台灣主拉容許', typeof BC.principalTensionLimitTW, 'undefined');
   chk('M1 Mn', fx.Mn, g.flexure_M1.Mn_kNm, 100);
   chk('M1 CR', fx.CR, g.flexure_M1.CR, 0.02);
   chk('C2C3 δ_LL', df.d_LL, g.deflection.delta_LL_mm, 0.5);
@@ -284,16 +298,36 @@ function chkEq(name, got, exp) {
   chk('算例墩左 V_DC', rowS.V_dc, csg.case_V_dc, 0.01);
   chk('算例墩左 V_LL−', rowS.V_ll_neg, csg.case_V_ll_neg, 0.01);
   chk('算例墩左 Vu−', rowS.Vu_neg, csg.case_Vu_neg, 0.01);
-  var V2s = BC.secondaryShear(fmc, [40, 40], csg.case_x_m, 'L'), VuS = BC.designShearWithV2(rowS.Vu_pos, rowS.Vu_neg, V2s);
-  chk('算例墩左 V2', V2s, csg.case_V2, 0.01);
-  chk('算例墩左 設計Vu', VuS, csg.case_Vu_design, 0.01);
-  var shS = BC.shearWebAt(36257e3, BC.section(5.065e6, 3.287e12, 1329, 2100), csg.case_P_slope_kN / 36257, 40, 250, 1512, VuS / 2 * 1e3, 2);
-  chk('算例墩左 Vp/腹板', shS.Vp / 1e3, csg.case_Vp_per_web_kN, 0.01);
-  chk('算例墩左 σ1', shS.sigma1, csg.case_sigma1, 0.001);
-  chk('算例墩左 Vcw', shS.Vcw / 1e3, csg.case_Vcw_kN, 0.01);
-  chk('算例墩左 Av/s 需', shS.Av_s_req, csg.case_Av_s_req, 1e-4);
-  chk('算例墩左 φVn @250', BC.phiVn(shS.Vcw, 397.4 / 250, 1512) / 1e3, csg.case_phiVn_D16x2_s250_kN, 0.1);
-  chk('算例墩左 φVn @200', BC.phiVn(shS.Vcw, 397.4 / 200, 1512) / 1e3, csg.case_phiVn_D16x2_s200_kN, 0.1);
+  var V2s = BC.secondaryShear(fmc, [40, 40], csg.case_x_m, 'L'), M2s = BC.secondaryMomentAt(fmc, [40, 40], csg.case_x_m);
+  chk('算例墩左 V2', V2s, csg.case_V2, 0.01); chk('算例墩左 M2', M2s, csg.case_M2, 0.1);
+  var paS = BC.groupsPrestressAt([gBot, gTop])(csg.case_x_m), secS = BC.section(5.065e6, 3.287e12, 1329, 2100);
+  chk('算例墩左 P·斜率', paS[2], csg.case_P_slope_kN, 0.01);
+  var shS = BC.shearSectionTW(paS[0], paS[1], paS[2] / paS[0], secS, rowS, 40, 250, 2, M2s, V2s), cs1 = csg.case;
+  chk('算例墩左 設計Vu', shS.direction * shS.Vu * 2 / 1e3, csg.case_Vu_design, 0.01);
+  chk('算例墩左 Vp/腹板', shS.Vp / 1e3, cs1.Vp_kN, 0.01);
+  chk('算例墩左 σ1（AASHTO 參考）', shS.sigma1, cs1.sigma1_S3, 0.001);
+  chk('算例墩左 Vcw', shS.Vcw / 1e3, cs1.Vcw_kN, 0.01);
+  chk('算例墩左 Vci', shS.Vci / 1e3, cs1.Vci_kN, 0.01);
+  chkEq('算例墩左 控制', shS.governs, cs1.governs);
+  chk('算例墩左 Av/s 需', shS.Av_s_req, cs1.Av_s_req, 1e-4);
+  chk('算例墩左 φVn @250', BC.phiVn(shS.Vc, 397.4 / 250, shS.d) / 1e3, csg.case_phiVn_D16x2_s250_kN, 0.1);
+  chk('算例墩左 φVn @600', BC.phiVn(shS.Vc, 397.4 / 600, shS.d) / 1e3, csg.case_phiVn_D16x2_s600_kN, 0.1);
+  // Vci／Vcw 各控制的 14 個斷面（golden 已由 Python 測試用獨立算法核對）：相差 0.1% 以內
+  var three = [{ P: 21000, segs: [BC.parabolaSeg(0, 30, 15, 800, -4), BC.parabolaSeg(30, 70, 50, 700, -3.25), BC.parabolaSeg(70, 100, 85, 800, -4)] }];
+  var fm3 = BC.continuousPrestress([30, 40, 30], three);
+  g.shear_vci_sections.forEach(function (r) {
+    var x = r.x, sp, q, m = 0, v = 0;
+    if (r.case === 'simple') { sp = [40]; q = [23700, 4 * 1109 * x * (40 - x) / 1600, 23700 * 4 * 1.109 / 40 * (1 - x / 20)]; }
+    else if (r.case === 'm2_side') { sp = [40, 40]; q = [15000, -400, 0]; m = 17000; v = 531.25; }
+    else {
+      sp = r.case === 'two' ? [40, 40] : [30, 40, 30]; var gs = r.case === 'two' ? [gBot, gTop] : three, f = r.case === 'two' ? fmc : fm3;
+      q = BC.groupsPrestressAt(gs)(x); m = BC.secondaryMomentAt(f, sp, x); v = BC.secondaryShear(f, sp, x, 'R');
+    }
+    var z = BC.shearSectionTW(q[0], q[1], q[2] / q[0], secS, BC.taiwanContShearAt(sp, x, 'R', 5.065 * 24.5, 20, 2), 40, 250, 2, m, v), nm = '抗剪 ' + r.case + ' x=' + x + ' ';
+    chk(nm + 'Vu', z.Vu / 1e3, r.Vu_kN, r.Vu_kN * 1e-3); chk(nm + 'Vcw', z.Vcw / 1e3, r.Vcw_kN, r.Vcw_kN * 1e-3);
+    chk(nm + 'Vci', z.Vci / 1e3, r.Vci_kN, r.Vci_kN * 1e-3); chkEq(nm + '控制', z.governs, r.governs);
+    chk(nm + 'Av/s', z.Av_s_req, r.Av_s_req, 1e-3);
+  });
   // 頂板腱逐點損失（摩擦＋滑移＋ES＋長期）
   var ptl = g.pier_cap_tendon_losses, pcL = BC.pierCapTendonSegs([40, 40], 15, 300, -646);
   var f40L = BC.pierCapTendonForce(pcL, 40, 1395, 10640, ptl.other), f25L = BC.pierCapTendonForce(pcL, 25, 1395, 10640, ptl.other);
@@ -747,12 +781,12 @@ function chkEq(name, got, exp) {
   chk('最小箍筋 台灣', BC.AvSminTW(40, 250), 0.345 * 250 / 420, 1e-9);
   chk('最小箍筋 AASHTO 參考', BC.AvSminAASHTO(40, 250), 0.083 * Math.sqrt(40) * 250 / 420, 1e-9);
   chkEq('捆紮 300 最佳 可行', db300.best.fits, dbg.w300_best_fits);
-  // 簡支 d_v 斷面設計剪力（analyzer ⑤ 自動帶入 Vu）
-  var ssd = g.simple_shear_dv, rSS = BC.taiwanContShearAt([40], ssd.x_m, 'R', 5.065 * 24.5, 20, 2);
-  chk('簡支 d_v V_DC', rSS.V_dc, ssd.V_dc, 1e-3);
-  chk('簡支 d_v V_LL+IM', rSS.V_ll_pos, ssd.V_ll, 1e-3);
-  chk('簡支 d_v 衝擊（至較遠支點）', rSS.I, ssd.I, 1e-6);
-  chk('簡支 d_v Vu/腹板', rSS.Vu_pos / 2, ssd.Vu_per_web, 0.01);
+  // 簡支 h/2 斷面設計剪力（analyzer ⑤ 自動帶入 Vu）
+  var ssd = g.simple_shear_h2, rSS = BC.taiwanContShearAt([40], ssd.x_m, 'R', 5.065 * 24.5, 20, 2);
+  chk('簡支 h/2 V_DC', rSS.V_dc, ssd.V_dc, 1e-3);
+  chk('簡支 h/2 V_LL+IM', rSS.V_ll_pos, ssd.V_ll, 1e-3);
+  chk('簡支 h/2 衝擊（至較遠支點）', rSS.I, ssd.I, 1e-6);
+  chk('簡支 h/2 Vu/腹板', rSS.Vu_pos / 2, ssd.Vu_per_web, 0.01);
   // 連續梁全長剪力掃描＋箍筋分區
   var css = g.cont_shear_scan;
   var scan = BC.contShearDesignScan([40, 40], BC.groupsPrestressAt([gBot, gTop]), fmc, 5.065 * 24.5, 20, 2, 2100, 1329, 40, 250, 2, 397.4, 1.0,
@@ -762,6 +796,7 @@ function chkEq(name, got, exp) {
   chk('剪力掃描 最不利 x', worstS.x, css.worst_x, 1e-3);
   chk('剪力掃描 最不利 Av/s', worstS.Av_s_req, css.worst_Av_s, 1e-4);
   chkEq('剪力掃描 最不利間距', worstS.s_pick, css.worst_s);
+  chkEq('剪力掃描 Vci 控制斷面數', scan.rows.filter(function (r) { return r.governs === 'Vci'; }).length, css.n_Vci);
   var aL = scan.rows.find(function (r) { return Math.abs(r.x - 24.95) < 1e-6; }), aR = scan.rows.find(function (r) { return Math.abs(r.x - 25.05) < 1e-6; });
   chk('錨碇左 Vp', aL.Vp_web, css.anchorL_Vp, 0.1); chk('錨碇右 Vp', aR.Vp_web, css.anchorR_Vp, 0.1);
   chkEq('錨碇左 間距', aL.s_pick, css.anchorL_s); chkEq('錨碇右 間距', aR.s_pick, css.anchorR_s);
@@ -771,8 +806,8 @@ function chkEq(name, got, exp) {
   var sss = g.staged_shear_S3, lamSS = 1.7 / (1 + 0.8 * 1.7);
   var scanS = BC.contShearDesignScan([40, 40], BC.groupsPrestressAt([gBot, gTop]), fmc, 5.065 * 24.5, 20, 2, 2100, 1329, 40, 250, 2, 397.4, 1.0,
                                      [24.95, 25.05, 54.95, 55.05], null, BC.section(5.065e6, 3.287e12, 1329, 2100), null, null, lamSS);
-  chk('逐跨 端支承 d_v Vu/腹板（一次成形）', scan.rows[0].Vu_web, sss.end_dv_Vu_web_mono, 0.1);
-  chk('逐跨 端支承 d_v Vu/腹板（逐跨）', scanS.rows[0].Vu_web, sss.end_dv_Vu_web_sbs, 0.1);
+  chk('逐跨 端支承 h/2 Vu/腹板（一次成形）', scan.rows[0].Vu_web, sss.end_h2_Vu_web_mono, 0.1);
+  chk('逐跨 端支承 h/2 Vu/腹板（逐跨）', scanS.rows[0].Vu_web, sss.end_h2_Vu_web_sbs, 0.1);
   chkEq('逐跨 端部箍筋間距', scanS.zones[0][2], sss.end_zone_s_sbs);
   chk('逐跨 端部分區長', scanS.zones[0][1], sss.end_zone_to_sbs, 1e-3);
   chkEq('逐跨 分區內容', JSON.stringify(scanS.zones.map(function (z) { return [Math.round(z[0] * 1000) / 1000, Math.round(z[1] * 1000) / 1000, z[2]]; })), JSON.stringify(sss.zones_sbs));

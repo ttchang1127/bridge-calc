@@ -28,7 +28,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
 </head>
 <body x-data="calc()">
 <h1>簡支後張箱梁設計分析器</h1>
-<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-29）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。抗剪檢核也在修正中。</div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 <div class="sub">台灣 HS20-44 ＋車道載重・單室箱梁・輸入即時重算 16 項檢核（核心 9 + 次檢核 7）｜核心 = <code>engine.js</code>（= Python bridgecalc，對 golden 驗證）</div>
 
 <div class="card no-print">
@@ -56,7 +56,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
     <label>偏心 e (mm)<input type="number" x-model.number="e" step="5"></label>
     <label>箍筋 Av (mm²,雙腳)<input type="number" x-model.number="Av" step="1"></label>
     <label>箍筋間距 s (mm)<input type="number" x-model.number="sv" step="25"></label>
-    <label>控制斷面 Vu/腹板 (kN)<input type="number" x-model.number="Vu" step="10"></label>
+    <label>h/2 斷面 Vu/腹板 (kN，0＝自動)<input type="number" x-model.number="Vu" step="10"></label>
   </div>
   <div style="font-size:12px;color:#888;margin:10px 0 4px">次檢核進階輸入（其餘由斷面/鋼腱自動推導）</div>
   <div class="grid">
@@ -93,7 +93,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
       </template>
     </tbody>
   </table>
-  <div class="cite">依據：台灣公路橋梁設計規範（活載 §3.6/§3.13、服務性 C1 零拉、主拉 0.06√f'c）＋ AASHTO LRFD（極限 M1、損失、Mcr 最小鋼筋 0.97√f'c=0.37√f'c[ksi]）。壓為負。φVn=φ(Vcw+Vs)。公式＝ bridgecalc 引擎。</div>
+  <div class="cite">依據：台灣公路橋梁設計規範（活載 §3.6/§3.13、服務性 C1 零拉、抗剪 109.01 §8.20）＋ AASHTO LRFD（極限 M1、損失、Mcr 最小鋼筋 0.97√f'c=0.37√f'c[ksi]）。壓為負。φVn=0.90(min(Vci,Vcw)+Vs)、Vu=1.3[D+1.67(L+I)]；主拉應力為 AASHTO 5.8.5，參考（臺灣第 8 章無此容許值）。公式＝ bridgecalc 引擎。</div>
 </div>
 
 <div class="card">
@@ -121,10 +121,10 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
       <svg viewBox="0 0 270 80" style="width:270px;height:auto" x-html="R.svgSec"></svg></div>
     <div><div style="font-size:12px;color:#555;margin-bottom:2px">② C1 服務性應力分布</div>
       <svg viewBox="0 0 150 145" style="width:150px;height:auto" x-html="R.svgStr"></svg></div>
-    <div><div style="font-size:12px;color:#555;margin-bottom:2px">③ D1 莫耳圓（主拉 σ1）</div>
+    <div><div style="font-size:12px;color:#555;margin-bottom:2px">③ D1 莫耳圓（主拉 σ1，AASHTO，參考）</div>
       <svg viewBox="0 0 225 135" style="width:225px;height:auto" x-html="R.svgMohr"></svg></div>
   </div>
-  <div class="cite">① 斷面隨尺寸重畫、鋼腱隨偏心 e 移動。② 應力梯形：σb 越過 σ=0 線（往右）即底緣受拉→超限（紅）。③ 莫耳圓：σ1（圓最右點）超過台灣容許虛線即近支承主拉超限（靠箍筋）。皆為向量，列印清晰。</div>
+  <div class="cite">① 斷面隨尺寸重畫、鋼腱隨偏心 e 移動。② 應力梯形：σb 越過 σ=0 線（往右）即底緣受拉→超限（紅）。③ 莫耳圓：σ1（圓最右點）與 AASHTO Service III 限值虛線比較，僅供參考。皆為向量，列印清晰。</div>
 </div>
 
 <div class="sub no-print">輸入改變→全部即時重算（Alpine 反應式）。預設＝40m 參考橋（HS20-44/8組×19股）重現 golden。Ctrl+P 列印計算書。</div>
@@ -134,7 +134,7 @@ function calc(){
   return {
     L:40, fc:40, lanes:2, wDW:20,
     topW:11000, topT:250, botW:5800, botT:200, webT:350, nWeb:2, h:2100,
-    ntd:8, strands:19, e:1109, Av:397.4, sv:250, Vu:2069,
+    ntd:8, strands:19, e:1109, Av:397.4, sv:250, Vu:0,
     Tu:1900, dMfat:3222, deltaS:40, jointSh:29.4,
     contMuP:30109, contApsTop:10640,
     get R(){
@@ -148,10 +148,14 @@ function calc(){
       var comb=B.combinations(Mdc,Mdw,Mll);
       var serv=B.stresses(loss.Pe,sec,this.e,comb.Service_I);
       var peMin=B.PeMinZeroTension(sec,this.e,comb.Service_I);
-      var dp=sec.yt+this.e, dv=Math.max(0.9*dp,0.72*this.h), bwEff=this.webT-100;
+      var dp=sec.yt+this.e, dv=Math.max(0.9*dp,0.72*this.h), xc=this.h/2, bwEff=this.webT-100;
       var flex=B.flexuralStrength(ten,sec,this.fc,this.topW,this.topT,dp,comb.Strength_I,loss.Pe,this.e);
-      var sh=B.shearWeb(loss.Pe,sec,this.e,this.fc,bwEff,dv,this.Vu*1e3,dv,this.L*1000,this.nWeb);
-      var phiVn=B.phiVn(sh.Vcw,this.Av/this.sv,dv), AvsMin=B.AvSminTW(this.fc,bwEff);
+      var sh=B.shearWeb(loss.Pe,sec,this.e,this.fc,bwEff,B.taiwanContShearAt([this.L],xc/1000,'R',wsw,this.wDW,this.lanes),this.L*1000,this.nWeb);
+      var VuUse=this.Vu>0?this.Vu:sh.Vu/1e3, eS=this.e, LS=this.L, PS=loss.Pe/1e3, svS=this.sv;
+      var scan=B.contShearDesignScan([LS],function(x){return [PS,4*eS*x*(LS-x)/(LS*LS),PS*(4*eS/1000/LS)*(1-2*x/LS)]},{X:[0,0]},wsw,this.wDW,this.lanes,this.h,sec.yb,
+                                     this.fc,bwEff,this.nWeb,this.Av,1.0,[],null,sec);
+      var wS=scan.rows.reduce(function(a,b){return b.Av_s_req>a.Av_s_req?b:a});
+      var phiVn=B.phiVn(sh.Vc,this.Av/this.sv,sh.d), AvsMin=B.AvSminTW(this.fc,bwEff);
       var compAllow=-0.60*this.fc;
       var df=B.deflection(this.L*1000,29700,sec,wsw+this.wDW,loss.Pe,this.e,perLane*0.01);  // 撓度活載 ≈ 等效UDL（按每車道彎矩校正，40m 重現 golden）
       var f=function(n,d){return (+n.toFixed(d==null?0:d)).toLocaleString('en-US')};
@@ -160,8 +164,10 @@ function calc(){
         ['C1 服務性 底緣 σ_b',f(serv.sb,2)+' MPa',' ≤ 0（台灣零拉）',serv.sb<=0],
         ['C1 服務性 頂緣 σ_t',f(serv.st,2)+' MPa',' ≥ '+f(compAllow,1)+'（−0.6f\'c）',serv.st>=compAllow],
         ['M1 極限彎曲 φMn','φMn '+f(flex.phiMn)+' kN·m（CR '+f(flex.CR,2)+'）','≥ Mu '+f(comb.Strength_I)+' 且 ≥下限 '+f(flex.lower),flex.ok],
-        ['D1 主拉應力 σ1',f(sh.sigma1,2)+' MPa',' ≤ '+f(sh.sigma1_limit,2)+'（近支承超→箍筋）',sh.sigma1_ok],
-        ['D1 設計抗剪 φVn','φVn '+f(phiVn/1e3)+' kN（Av/s '+(this.Av/this.sv).toFixed(2)+'）','≥ Vu '+f(this.Vu)+' kN',phiVn>=this.Vu*1e3],
+        ['D1 混凝土抗剪 Vc','V_ci '+(isFinite(sh.Vci)?f(sh.Vci/1e3):'—')+'・V_cw '+f(sh.Vcw/1e3)+' kN','h/2 斷面由 '+(sh.governs==='Vci'?'V_ci':'V_cw')+' 控制（每腹板）',null],
+        ['D1 設計抗剪 φVn','φVn '+f(phiVn/1e3)+' kN（Av/s '+(this.Av/this.sv).toFixed(2)+'）','≥ Vu '+f(VuUse)+' kN'+(this.Vu>0?'（手動）':'（h/2 斷面）'),phiVn>=VuUse*1e3],
+        ['D1 全長抗剪（每 1 m）','最不利 x '+f(wS.x,1)+' m：需 Av/s '+f(wS.Av_s_req,2)+'（'+(wS.governs==='Vci'?'V_ci':'V_cw')+' 控制）','現配 @'+svS,scan.rows.every(function(r){return r.crush_ok&&svS<=r.s_allow+1e-9})],
+        ['D1 主拉應力 σ1（參考）',f(sh.sigma1,2)+' MPa',' ≤ '+f(sh.sigma1_limit,2)+'（AASHTO 5.8.5，參考）',null],
         ['D1 最小箍筋','Av/s '+(this.Av/this.sv).toFixed(2)+' mm²/mm','≥ '+AvsMin.toFixed(2),(this.Av/this.sv)>=AvsMin],
         ['C2/C3 活載撓度 δ_LL',f(df.d_LL,1)+' mm','≤ L/800 = '+f(this.L*1000/800)+' mm',df.d_LL_ok],
         ['C2/C3 建議預拱',f(df.camber)+' mm（LBR '+f(df.LBR*100,1)+'%）','—',null]
@@ -211,7 +217,7 @@ function calc(){
         '<path d="M'+zx+','+soy+' L'+ptx+','+soy+' L'+pbx+','+(soy+sH)+' L'+zx+','+(soy+sH)+'Z" fill="#3b82f6" fill-opacity="0.22" stroke="#1d4ed8" stroke-width="1.2"/>'+
         '<text x="'+ptx+'" y="'+(soy-2)+'" font-size="8" fill="#1d4ed8" text-anchor="middle">σt '+f1(serv.st)+'</text>'+
         '<text x="'+pbx+'" y="'+(soy+sH+15)+'" font-size="8" fill="'+(serv.sb<=0?'#1d4ed8':'#dc2626')+'" text-anchor="middle">σb '+f1(serv.sb)+(serv.sb<=0?'壓✓':'拉✗')+'</text>';
-      // ③ D1 莫耳圓（主拉 σ1 vs 台灣容許）
+      // ③ D1 莫耳圓（主拉 σ1 vs AASHTO 限值，參考）
       var mcx=120, mcy=72, ms=7, mc=-sh.fpc/2, mr=Math.sqrt(Math.pow(sh.fpc/2,2)+sh.tau*sh.tau);
       var svgMohr='<line x1="28" y1="'+mcy+'" x2="212" y2="'+mcy+'" stroke="#999"/><text x="213" y="'+(mcy-3)+'" font-size="7" fill="#999">σ</text>'+
         '<line x1="'+mcx+'" y1="18" x2="'+mcx+'" y2="126" stroke="#999"/><text x="'+(mcx+3)+'" y="22" font-size="7" fill="#999">τ</text>'+

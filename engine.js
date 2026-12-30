@@ -506,21 +506,64 @@
   };
 
   // ── 腹板抗剪 D1 ───────────────────────────────────────
-  BC.principalTensionLimitTW = function (fc) { return 0.094 * sqrt(fc); };
-  BC.shearWeb = function (Pe, sec, e, fc, bw, dv, Vu, xCtrl, L, nWebs, phi, fsy) {
-    return BC.shearWebAt(Pe, sec, (4 * e / L) * (1 - 2 * xCtrl / L), fc, bw, dv, Vu, nWebs, phi, fsy);
+  // 公路橋梁設計規範 109.01 §8.20（同 bridgecalc.shear；2026-12-24 TC0648 A 更正）：
+  //   Vc＝min(Vci, Vcw)、φ＝0.90（§8.14）、Vu＝1.3[D+1.67(L+I)]（表 3.3）、d ≥ 0.8h；係數由 kgf/cm² 制換算。
+  //   臺灣第 8 章沒有主拉應力容許值；σ1 改列 AASHTO 5.8.5（Service III、扣 Vp、0.289√f'c）僅供參考。
+  var KGCM2 = 0.0980665;
+  BC.PHI_V_TW = 0.90;
+  BC.sqrtFcTW = function (coef, fc) { return coef * sqrt(fc / KGCM2) * KGCM2; };
+  BC.factoredTW = function (dl, ll) { return 1.3 * (dl + 1.67 * ll); };
+  BC.effectiveDepthTW = function (dp, h) { return max(dp, 0.8 * h); };
+  BC.principalTensionAASHTO = function (fc) { return 0.289 * sqrt(fc); };
+  BC.VcwTW = function (fc, fpc, bw, d, Vp) { return (BC.sqrtFcTW(0.93, fc) + 0.3 * fpc) * bw * d + Vp; };          // 式 (8-29)
+  BC.McrTW = function (fc, fpe, fd, I, yt) { return I / yt * (BC.sqrtFcTW(1.6, fc) + fpe - fd); };                 // 式 (8-28)
+  BC.VciTW = function (fc, bw, d, Vd, Vi, Mmax, Mcr) {                                                             // 式 (8-27)
+    if (Mmax <= 1e-6 * max(Math.abs(Mcr), 1)) return Infinity;       // Mmax≈0：不會撓曲開裂，不控制
+    return max(BC.sqrtFcTW(0.16, fc) * bw * d + Vd + Vi * Mcr / Mmax, BC.sqrtFcTW(0.45, fc) * bw * d);
   };
-  // 任意斷面（連續梁墩兩側等）：slope＝de/dx（帶號）、Vu 帶號；Vp 僅當 slope 與 Vu 同號時有利，否則為負（同 shear.shear_web_at）
-  BC.shearWebAt = function (Pe, sec, slope, fc, bw, dv, Vu, nWebs, phi, fsy) {
-    nWebs = nWebs || 2; phi = phi || 0.85; fsy = fsy || 420;
-    var fpc = Pe / sec.A, Va = Math.abs(Vu), Vp = (Pe / nWebs) * Math.abs(slope) * (slope * Vu >= 0 ? 1 : -1);
-    var tau = Va / (bw * dv), sigma1 = -fpc / 2 + sqrt(Math.pow(fpc / 2, 2) + tau * tau);
-    var lim = BC.principalTensionLimitTW(fc), vc = 0.094 * sqrt(fc);
-    var Vcw = (vc + 0.3 * fpc) * bw * dv + Vp, Vs_req = (Va - phi * Vcw) / phi;
-    return { fpc: fpc, slope: slope, Vp: Vp, tau: tau, sigma1: sigma1, sigma1_limit: lim,
-             sigma1_ok: sigma1 <= lim, Vcw: Vcw, Vs_req: Vs_req, Av_s_req: max(Vs_req, 0) / (fsy * dv) };
+  // 任意斷面（每腹板）。P kN、e mm（參考軸）、slope＝de/dx；row＝taiwanContShearAt；M2 kN·m、V2 kN；
+  // ybRef 變斷面時參考斷面的 ȳb；states＝[[V_dc, M_dc], …] 逐跨施工狀態。定義見 shear.shear_section_TW。
+  BC.shearSectionTW = function (P, e, slope, sec, row, fc, bw, nWebs, M2, V2, fsy, phi, ybRef, states) {
+    nWebs = nWebs || 2; M2 = M2 || 0; V2 = V2 || 0; fsy = fsy || 420; phi = phi || BC.PHI_V_TW;
+    var yb0 = ybRef == null ? sec.yb : ybRef, A = sec.A, I = sec.I, h = sec.h, yb = sec.yb,
+        eLoc = e - (yb0 - yb), fpc = P * 1e3 / A, yc = yb0 - e, lim = BC.principalTensionAASHTO(fc), best = null;
+    (states || [[row.V_dc, row.M_dc]]).forEach(function (st) {
+      var D = st[1] + row.M_dw, VD = st[0] + row.V_dw, dp = D + M2 < 0 ? yc : h - yc,
+          d = BC.effectiveDepthTW(dp, h), dv = max(0.9 * dp, 0.72 * h);
+      [[1, row.V_ll_pos], [-1, row.V_ll_neg]].forEach(function (q) {
+        var s = q[0], vu = s * BC.factoredTW(VD, q[1]);
+        vu = max(vu, vu + s * V2);
+        if (vu <= 0) return;
+        var Vp = P * 1e3 / nWebs * Math.abs(slope) * (slope * s >= 0 ? 1 : -1), Vcw = BC.VcwTW(fc, fpc, bw, d, Vp),
+            vci = [Infinity, 0, NaN, 0];
+        [[1, row.M_ll_pos, row.V_at_Mpos_lo, row.V_at_Mpos_hi], [-1, row.M_ll_neg, row.V_at_Mneg_lo, row.V_at_Mneg_hi]].forEach(function (g) {
+          var m = g[0], Mu = BC.factoredTW(D, g[1]), Mmax = m * (Mu - D) * 1e6;
+          if (m * (Mu + M2) <= 0 || Mmax <= 0) return;
+          var yt = m > 0 ? yb : h - yb, di = BC.effectiveDepthTW(m > 0 ? h - yc : yc, h),
+              fpe = fpc + m * (P * 1e3 * eLoc - M2 * 1e6) * yt / I, Mcr = BC.McrTW(fc, fpe, m * D * 1e6 * yt / I, I, yt),
+              vciAt = function (vl) { return BC.VciTW(fc, bw * nWebs, di, s * VD * 1e3, s * (BC.factoredTW(VD, vl) - VD) * 1e3, Mmax, Mcr) / nWebs; },
+              v = min(vciAt(g[2]), vciAt(g[3]));                   // 軸重恰在斷面上：左、右兩側都算，取小
+          if (v < vci[0]) vci = [v, m, Mcr, Mmax];
+        });
+        var Vc = min(Vcw, vci[0]), Vs = vu * 1e3 / nWebs / phi - Vc, vs3 = s * (VD + 0.80 * q[1]);
+        vs3 = max(vs3, vs3 + s * V2) * 1e3 / nWebs;
+        var tau = Math.abs(vs3 - Vp) / (bw * dv), s1 = -fpc / 2 + sqrt(Math.pow(fpc / 2, 2) + tau * tau);
+        var r = { x: row.x, direction: s, Vu: vu * 1e3 / nWebs, d: d, fpc: fpc, slope: slope, Vp: Vp, Vcw: Vcw, Vci: vci[0],
+                  Vci_side: vci[1], Mcr: vci[2], Mmax: vci[3], Vc: Vc, governs: vci[0] < Vcw ? 'Vci' : 'Vcw', Vs_req: Vs,
+                  Av_s_req: max(Vs, 0) / (fsy * d), tau: tau, sigma1: s1, sigma1_limit: lim, sigma1_ok: s1 <= lim };
+        if (!best || r.Av_s_req > best.Av_s_req || (r.Av_s_req === best.Av_s_req && r.Vu > best.Vu)) best = r;
+      });
+    });
+    if (!best) throw new Error('斷面 x=' + row.x + ' 沒有設計剪力');
+    return best;
   };
-  BC.phiVn = function (Vcw, Av_s, dv, phi, fsy) { phi = phi || 0.85; fsy = fsy || 420; return phi * (Vcw + Av_s * fsy * dv); };
+  // 簡支梁拋物線腱（端部偏心 0、跨中 e）。Pe N、e mm、L mm
+  BC.shearWeb = function (Pe, sec, e, fc, bw, row, L, nWebs, phi, fsy) {
+    var x = row.x * 1e3;
+    return BC.shearSectionTW(Pe / 1e3, 4 * e * x * (L - x) / (L * L), (4 * e / L) * (1 - 2 * x / L), sec, row, fc, bw, nWebs, 0, 0, fsy, phi);
+  };
+  // φ(Vc+Vs)，Vc＝min(Vci, Vcw)
+  BC.phiVn = function (Vc, Av_s, d, phi, fsy) { phi = phi || BC.PHI_V_TW; fsy = fsy || 420; return phi * (Vc + Av_s * fsy * d); };
   // 台灣最小腹板鋼筋 Av/s = 0.345·b′/fsy（§8.20.3 3. 式 8-31，原文 kgf 制 3.5；第七章 §7.1.9 1.(2) 同式）。
   // 🔴 2026-09-20 更正：原寫 max(0.2√f'c·b/fsy, 0.35·b/fsy) 有兩個錯——√f'c 項非台灣規範（ACI／AASHTO），
   //    且 0.2 是 kgf/cm² 制係數卻餵 MPa（ACI SI 0.062／AASHTO 0.083），f'c=40 時為明文值的 3.7 倍。
@@ -1179,16 +1222,23 @@
     return w * (spans[i] / 2 - (x - xs[i]));
   };
   // 束制剪力 λ(V_II − V_I) 為束制彎矩斜率，每跨常數；端支承 t₁ 為簡支 wL/2 > 連續 3wL/8
+  // 逐跨施工兩個恆載狀態 [[V_dc, M_dc] t₁, [V_dc, M_dc] ∞]（同 staging.staged_shear_states）
+  BC.stagedShearStates = function (spans, r, wdc, lam) {
+    var vI = BC.simpleSpanDLShear(spans, wdc, r.x, r.side), mI = BC.simpleSpanDLMoment(spans, wdc, r.x);
+    return [[vI, mI], [vI + lam * (r.V_dc - vI), mI + lam * (r.M_dc - mI)]];
+  };
   BC.stagedShearRow = function (spans, r, wdc, lam) {
     var vI = BC.simpleSpanDLShear(spans, wdc, r.x, r.side), vinf = vI + lam * (r.V_dc - vI);
     var c = [['t1', vI], ['inf', vinf]].map(function (q) {
-      return [q[0], q[1], BC.factored(q[1], r.V_dw, r.V_ll_pos, true), BC.factored(q[1], r.V_dw, r.V_ll_neg, false)];
+      return [q[0], q[1], BC.factoredTW(q[1] + r.V_dw, r.V_ll_pos), BC.factoredTW(q[1] + r.V_dw, r.V_ll_neg)];
     });
     var p = c[0][2] >= c[1][2] ? c[0] : c[1], n = c[0][3] <= c[1][3] ? c[0] : c[1],
         ctrl = Math.abs(p[2]) >= Math.abs(n[3]) ? p : n;
-    return { x: r.x, side: r.side, V_dc: ctrl[1], V_dw: r.V_dw, V_ll_pos: r.V_ll_pos, V_ll_neg: r.V_ll_neg,
-             Vu_pos: p[2], Vu_neg: n[3], I: r.I, V_dc_I: vI, V_dc_II: r.V_dc, V_dc_inf: vinf,
-             gov_pos: p[0], gov_neg: n[0] };
+    var ms = BC.stagedShearStates(spans, r, wdc, lam), out = {};
+    Object.keys(r).forEach(function (k) { out[k] = r[k]; });
+    out.V_dc = ctrl[1]; out.Vu_pos = p[2]; out.Vu_neg = n[3]; out.M_dc = ctrl[0] === 't1' ? ms[0][1] : ms[1][1];
+    out.V_dc_I = vI; out.V_dc_II = r.V_dc; out.V_dc_inf = vinf; out.gov_pos = p[0]; out.gov_neg = n[0];
+    return out;
   };
   // 連續橫隔梁正彎矩接頭（AASHTO 5.14.1.4.9a／.4）：max(Mu⁺, 0.6Mcr)；梁齡 ≥ 90 天簡化 1.2Mcr。
   // Mcr＝f_r·I_g/y_t：總毛斷面、橫隔梁混凝土 f_r 0.63√f'c（5.4.2.6 基本值）、不計預力。
@@ -1665,16 +1715,95 @@
   BC.taiwanContLiveShear = function (spans, x, side, step, grid, stiff) {
     return contLiveShearAt(contCache(spans, stiff), x, side || 'R', step || 0.25, grid || 400);
   };
+  // 每車道活載最大／最小彎矩與同一載重位置的剪力（同 influence_cont._live_moment_with_shear）→ {1:[M,Vlo,Vhi], '-1':[…]}
+  function liveMomentWithShear(c, x, side, grid) {
+    var spans = c.spans, xs = c.xs, tot = c.tot, A = BC.TW, i = contShearSpan(xs, spans, x, side), N = Math.round(tot / TW_GRID), vals = [], q;
+    function ev(p, ps) { return BC.contShearIL(spans, x, p, side, ps || 0, c.X(p)); }
+    function ev2(p) { if (Math.abs(p - x) < 1e-9) return [ev(p, -1), ev(p, 1)]; var v = ev(p); return [v, v]; }
+    function inside(p) { return p >= -1e-9 && p <= tot + 1e-9; }
+    function clip(p) { return Math.min(Math.max(p, 0), tot); }
+    for (q = 0; q <= N; q++) vals.push(c.eta(x, Math.min(q * TW_GRID, tot)));
+    var best = { '1': 0, '-1': 0 }, where = { '1': [], '-1': [] }, out = {};
+    function offer(m, pos) {
+      [1, -1].forEach(function (sg) {
+        var v = sg * m, b = Math.abs(best[sg]), tol = 1e-9 * Math.max(1, b);
+        if (v > b + tol) { best[sg] = m; where[sg] = [pos]; }
+        else if (v > 0 && Math.abs(v - b) <= tol) where[sg].push(pos);
+      });
+    }
+    BC.taiwanRearSpacings().forEach(function (V) {
+      truckSetsV(V).forEach(function (set) {
+        var Ps = set[0], ds = set[1], di = ds.map(function (t) { return Math.round(t / TW_GRID); });
+        for (var k = -di[2]; k <= N; k += 2) {
+          var m = 0;
+          for (var r = 0; r < 3; r++) { var j = k + di[r]; if (j >= 0 && j <= N) m += Ps[r] * vals[j]; }
+          if (m > best[1] - 1e-6 || m < best[-1] + 1e-6) offer(m, [Ps, di.map(function (o) { return (k + o) * TW_GRID; })]);
+        }
+        for (var a = 0; a < 3; a++) {
+          var ps = ds.map(function (t) { return x - ds[a] + t; }), mm = 0; ps[a] = x;
+          for (var b = 0; b < 3; b++) if (inside(ps[b])) mm += Ps[b] * c.eta(x, clip(ps[b]));
+          offer(mm, [Ps, ps]);
+        }
+      });
+    });
+    [1, -1].forEach(function (sg) {
+      var lo = Infinity, hi = -Infinity;
+      where[sg].forEach(function (w) {
+        var l = 0, u = 0;
+        w[1].forEach(function (p, r) { if (!inside(p)) return; var e = ev2(clip(p)); l += w[0][r] * Math.min(e[0], e[1]); u += w[0][r] * Math.max(e[0], e[1]); });
+        lo = Math.min(lo, l); hi = Math.max(hi, u);
+      });
+      out[sg] = where[sg].length ? [best[sg], lo, hi] : [0, 0, 0];
+    });
+    var area = { '1': [0, 0], '-1': [0, 0] }, peaks = { '1': [], '-1': [] };
+    spans.forEach(function (L, j) {
+      var a0 = xs[j], b0 = xs[j + 1], pcs = j === i && a0 < x && x < b0 ? [[a0, x], [x, b0]] : [[a0, b0]], pk = { '1': [0, null], '-1': [0, null] };
+      pcs.forEach(function (pc) {
+        var n = Math.max(1, Math.round(grid * (pc[1] - pc[0]) / L)), h = (pc[1] - pc[0]) / n, em = [], es = [], r;
+        for (r = 0; r <= n; r++) {
+          var p = r === n ? pc[1] : pc[0] + r * h, m = c.eta(x, p);
+          em.push(m); es.push(ev(p, Math.abs(p - x) < 1e-9 ? (r === n ? -1 : 1) : 0));
+          [1, -1].forEach(function (sg) { if (sg * m > sg * pk[sg][0] + 1e-12) pk[sg] = [m, p]; });
+        }
+        for (r = 0; r < n; r++) {
+          var m0 = em[r], m1 = em[r + 1], s0 = es[r], s1 = es[r + 1], sg;
+          if (m0 * m1 >= 0) { sg = m0 + m1 >= 0 ? 1 : -1; area[sg][0] += (m0 + m1) * h / 2; area[sg][1] += (s0 + s1) * h / 2; }
+          else {
+            var f = m0 / (m0 - m1), sm = s0 + (s1 - s0) * f; sg = m0 > 0 ? 1 : -1;
+            area[sg][0] += m0 * f * h / 2; area[sg][1] += (s0 + sm) * f * h / 2;
+            area[-sg][0] += m1 * (1 - f) * h / 2; area[-sg][1] += (sm + s1) * (1 - f) * h / 2;
+          }
+        }
+      });
+      [1, -1].forEach(function (sg) { if (pk[sg][1] != null) peaks[sg].push(pk[sg]); });
+    });
+    [[1, 1], [-1, 2]].forEach(function (g) {
+      var sg = g[0], pk = peaks[sg].slice().sort(function (a, b) { return sg * (b[0] - a[0]); }).slice(0, g[1]),
+          M = A.lane * area[sg][0], lo = A.lane * area[sg][1], hi = lo;
+      pk.forEach(function (t) { var e = ev2(t[1]); M += A.PM * t[0]; lo += A.PM * Math.min(e[0], e[1]); hi += A.PM * Math.max(e[0], e[1]); });
+      if (sg * M > sg * out[sg][0]) out[sg] = [M, lo, hi];
+    });
+    return out;
+  }
+  BC.taiwanLiveMomentWithShear = function (spans, x, side, grid, stiff) { return liveMomentWithShear(contCache(spans, stiff), x, side || 'R', grid || 400); };
+  // Vu＝1.3[D+1.67(L+I)]（臺灣表 3.3；抗彎包絡仍為 AASHTO 因數），另附 Vci 需要的彎矩與同時剪力
   BC.taiwanContShearAt = function (spans, x, side, wdc, wdw, lanes, step, grid, stiff, cache) {
-    var c = cache || contCache(spans, stiff), fac = lanes * BC.taiwanLaneReduction(lanes), dc, dw;
-    if (!c.flex) { dc = BC.contDLShear(spans, wdc, x, side); dw = BC.contDLShear(spans, wdw, x, side); }
+    var c = cache || contCache(spans, stiff), fac = lanes * BC.taiwanLaneReduction(lanes), dc, dw, mdc, mdw;
+    if (!c.flex) { dc = BC.contDLShear(spans, wdc, x, side); dw = BC.contDLShear(spans, wdw, x, side);
+                   mdc = BC.contDLMoment(spans, wdc, x); mdw = BC.contDLMoment(spans, wdw, x); }
     else {
       var wf = function (t) { return wdc * stiff.Arel(t); };
       dc = BC.contDLShear(spans, wdc, x, side, c.flex, wf); dw = BC.contDLShear(spans, wdw, x, side, c.flex);
+      var w1 = function () { return wdw; };
+      mdc = c.flex.momentAt(c.flex.supportMomentsDist(wf), x, c.flex.M0Dist(wf, x)); mdw = c.flex.momentAt(c.flex.supportMomentsDist(w1), x, c.flex.M0Dist(w1, x));
     }
     var lv = contLiveShearAt(c, x, side, step || 0.25, grid || 400), lp = lv.pos * (1 + lv.I) * fac, ln = lv.neg * (1 + lv.I) * fac;
+    var mv = liveMomentWithShear(c, x, side || 'R', grid || 400), fp = fac * (1 + BC.taiwanImpact(BC.contImpactLength(spans, x, 1))),
+        fn = fac * (1 + BC.taiwanImpact(BC.contImpactLength(spans, x, -1)));
     return { x: x, side: side, V_dc: dc, V_dw: dw, V_ll_pos: lp, V_ll_neg: ln,
-             Vu_pos: BC.factored(dc, dw, lp, true), Vu_neg: BC.factored(dc, dw, ln, false), I: lv.I };
+             Vu_pos: BC.factoredTW(dc + dw, lp), Vu_neg: BC.factoredTW(dc + dw, ln), I: lv.I,
+             M_dc: mdc, M_dw: mdw, M_ll_pos: mv[1][0] * fp, M_ll_neg: mv[-1][0] * fn, V_at_Mpos_lo: mv[1][1] * fp, V_at_Mpos_hi: mv[1][2] * fp,
+             V_at_Mneg_lo: mv[-1][1] * fn, V_at_Mneg_hi: mv[-1][2] * fn };
   };
   BC.taiwanContShearEnvelope = function (spans, points, wdc, wdw, lanes, stiff) {
     var c = contCache(spans, stiff);
@@ -1727,42 +1856,33 @@
   };
   // 連續梁全長剪力設計掃描＋箍筋分區（同 influence_cont.cont_shear_design_scan）
   BC.contShearDesignScan = function (spans, prestressAt, fm, wdc, wdw, lanes, h, yb, fc, bw, nWebs, Av, step, extra, stiff, sec, fsy, phi, stageLam) {
-    step = step || 1; extra = extra || []; fsy = fsy || 420; phi = phi || 0.85;
-    var xs = contXs(spans), ref = sec || BC.section(1, 1, yb, h);
-    function dvAt(xf) {
-      var dv = 0.72 * h;
-      for (var it = 0; it < 3; it++) {
-        var xx = typeof xf === 'function' ? xf(dv) : xf, q = prestressAt(xx), yc = yb - q[1];
-        var neg = BC.contDLMoment(spans, 1, xx) < 0, dp = neg ? yc : h - yc;
-        dv = Math.max(0.9 * dp, 0.72 * h);
-      }
-      return dv;
-    }
-    var pts = [];
-    spans.forEach(function (L, k) {
-      var a = xs[k], b = xs[k + 1];
-      var dva = dvAt(function (d) { return a + d / 1000; }), dvb = dvAt(function (d) { return b - d / 1000; });
-      var x0 = a + dva / 1000, x1 = b - dvb / 1000, n = Math.max(1, Math.round((x1 - x0) / step)), cand = [], seen = {};
+    step = step || 1; extra = extra || []; fsy = fsy || 420; phi = phi || BC.PHI_V_TW;
+    if (!sec) throw new Error('contShearDesignScan 需要 sec（Vci 要用 A、I）');
+    var xs = contXs(spans), pts = [];
+    spans.forEach(function (L, k) {                       // 各跨自兩端 h/2 起（§8.20.1 4.）
+      var a = xs[k], b = xs[k + 1], x0 = a + h / 2000, x1 = b - h / 2000, n = Math.max(1, Math.round((x1 - x0) / step)), cand = [], seen = {};
       for (var i = 0; i <= n; i++) cand.push(x0 + (x1 - x0) * i / n);
       extra.forEach(function (e) { if (e > x0 && e < x1) cand.push(e); });
       cand.map(function (v) { return Math.round(v * 1e6) / 1e6; }).sort(function (p, q) { return p - q; })
         .forEach(function (x) { if (!seen[x]) { seen[x] = 1; pts.push([x, x - a < b - x ? 'R' : 'L']); } });
     });
     var env = BC.taiwanContShearEnvelope(spans, pts, wdc, wdw, lanes, stiff), AvsMin = BC.AvSminTW(fc, bw, fsy);
-    // 逐跨施工：恆載剪力改 t₁（簡支）／∞（重分配）兩狀態取不利（同 staging.staged_shear_row）
-    if (stageLam != null) env = env.map(function (r) { return BC.stagedShearRow(spans, r, wdc, stageLam); });
     var rows = pts.map(function (pt, i) {
-      var x = pt[0], side = pt[1], r = env[i], dv = dvAt(x), q = prestressAt(x), P = q[0];
-      var V2 = BC.secondaryShear(fm, spans, x, side), Vu = BC.designShearWithV2(r.Vu_pos, r.Vu_neg, V2);
-      var secx = stiff ? stiff.sectionAt(x) : ref;
-      var sh = BC.shearWebAt(P * 1e3, secx, P ? q[2] / P : 0, fc, bw, dv, Vu / nWebs * 1e3, nWebs, phi, fsy);
-      var mc = BC.stirrupMaxSpacingTW(Math.max(sh.Vs_req, 0), fc, bw, dv, h);
+      var x = pt[0], side = pt[1], r = env[i], q = prestressAt(x), P = q[0];
+      var V2 = BC.secondaryShear(fm, spans, x, side), M2 = BC.secondaryMomentAt(fm, spans, x);
+      var sh = BC.shearSectionTW(P, q[1], P ? q[2] / P : 0, stiff ? stiff.sectionAt(x) : sec, r, fc, bw, nWebs, M2, V2, fsy, phi, yb,
+                                 stageLam != null ? BC.stagedShearStates(spans, r, wdc, stageLam) : null);
+      var mc = BC.stirrupMaxSpacingTW(Math.max(sh.Vs_req, 0), fc, bw, sh.d, h);
       var sStr = sh.Av_s_req > 0 ? Av / sh.Av_s_req : Infinity, sAllow = Math.min(sStr, Av / AvsMin, mc[0]);
-      return { x: x, side: side, dv: dv, row: r, V2: V2, Vu: Vu, Vu_web: Math.abs(Vu) / nWebs, P: P, Vp_web: sh.Vp / 1e3,
-               sigma1: sh.sigma1, Vcw_web: sh.Vcw / 1e3, Av_s_req: sh.Av_s_req, s_code_max: mc[0], halved: mc[1],
+      return { x: x, side: side, d: sh.d, row: r, V2: V2, M2: M2, Vu: sh.direction * sh.Vu * nWebs / 1e3, Vu_web: sh.Vu / 1e3, P: P, Vp_web: sh.Vp / 1e3,
+               Vcw_web: sh.Vcw / 1e3, Vci_web: sh.Vci / 1e3, Vc_web: sh.Vc / 1e3, governs: sh.governs, sigma1: sh.sigma1, sigma1_ok: sh.sigma1_ok,
+               Av_s_req: sh.Av_s_req, s_code_max: mc[0], halved: mc[1],
                crush_ok: mc[2], s_allow: sAllow, s_pick: mc[2] ? BC.stirrupPickSpacing(sAllow) : null };
     });
     return { rows: rows, zones: BC.stirrupZones(rows.map(function (r) { return r.x; }), rows.map(function (r) { return r.s_pick; }), xs) };
+  };
+  BC.secondaryMomentAt = function (fm, spans, x) {        // 預力次彎矩 M2(x) kN·m：支承 X 線性內插
+    var xs = contXs(spans), i = contSpanOf(xs, x); return fm.X[i] + (fm.X[i + 1] - fm.X[i]) * (x - xs[i]) / spans[i];
   };
   BC.secondaryShear = function (fm, spans, x, side) {
     var xs = contXs(spans), i = contShearSpan(xs, spans, x, side || 'R'); return (fm.X[i + 1] - fm.X[i]) / spans[i];

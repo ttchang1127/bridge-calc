@@ -561,28 +561,140 @@ class ContShearRow:
     V_dw: float
     V_ll_pos: float     # 含衝擊、車道數與折減
     V_ll_neg: float
-    Vu_pos: float       # 1.25DC + 1.50DW + 1.75LL（不含預力次剪力 V2）
+    Vu_pos: float       # 臺灣強度組合 I：1.3[D + 1.67(L+I)]（不含預力次剪力 V2）；抗彎包絡仍為 AASHTO 因數
     Vu_neg: float
     I: float
+    M_dc: float = 0.0   # 同斷面不乘因數彎矩 kN·m
+    M_dw: float = 0.0
+    M_ll_pos: float = 0.0       # 含衝擊、車道數與折減
+    M_ll_neg: float = 0.0
+    V_at_Mpos_lo: float = 0.0   # 產生 M_ll_pos 的同一載重位置之剪力；軸重恰在斷面上時的左、右極限取小／大
+    V_at_Mpos_hi: float = 0.0
+    V_at_Mneg_lo: float = 0.0
+    V_at_Mneg_hi: float = 0.0
+
+
+def _live_moment_with_shear(c: "_ILCache", x: float, side: str, grid_per_span: int):
+    """每車道活載最大／最小彎矩與**同一載重位置**的剪力（皆不含衝擊）。
+
+    回傳 {+1: (M, V_lo, V_hi), -1: (...)}。卡車與車道載重取彎矩較大者；彎矩相同的位置不只一個、
+    或軸重恰在斷面上（剪力影響線跳 1）時，V_lo／V_hi 為其最小／最大。
+    """
+    spans, xs, tot = c.spans, c.xs, c.tot
+    i = _shear_span(xs, spans, x, side)
+
+    def ev(p, ps=0):
+        return cont_shear_il(spans, x, p, side, ps, c.X(p))
+
+    def ev2(p):
+        return (ev(p, -1), ev(p, 1)) if abs(p - x) < 1e-9 else (ev(p),) * 2
+    N = int(round(tot / _GRID))
+    vals = [c.eta(x, min(k * _GRID, tot)) for k in range(N + 1)]
+    best = {1: 0.0, -1: 0.0}
+    where = {1: [], -1: []}
+
+    def offer(m, pos):
+        for sg in (1, -1):
+            v = sg * m
+            tol = 1e-9 * max(1.0, abs(best[sg]))
+            if v > abs(best[sg]) + tol:
+                best[sg], where[sg] = m, [pos]
+            elif v > 0 and abs(v - abs(best[sg])) <= tol:
+                where[sg].append(pos)
+    for V in taiwan_rear_spacings():
+        for P_set, d_set in _truck_sets(V):
+            di = [int(round(t / _GRID)) for t in d_set]
+            for k in range(-di[-1], N + 1, 2):
+                m = 0.0
+                for P, o in zip(P_set, di):
+                    if 0 <= k + o <= N:
+                        m += P * vals[k + o]
+                if m > best[1] - 1e-6 or m < best[-1] + 1e-6:
+                    offer(m, (P_set, [(k + o) * _GRID for o in di]))
+            for a in range(3):
+                ps = [x - d_set[a] + t for t in d_set]
+                ps[a] = x
+                offer(sum(P * c.eta(x, min(max(q, 0.0), tot)) for P, q in zip(P_set, ps) if -1e-9 <= q <= tot + 1e-9),
+                      (P_set, ps))
+    out = {}
+    for sg in (1, -1):
+        lo, hi = [], []
+        for P_set, ps in where[sg]:
+            pr = [(P,) + ev2(min(max(q, 0.0), tot)) for P, q in zip(P_set, ps) if -1e-9 <= q <= tot + 1e-9]
+            lo.append(sum(P * min(a, b) for P, a, b in pr))
+            hi.append(sum(P * max(a, b) for P, a, b in pr))
+        out[sg] = (best[sg], min(lo) if lo else 0.0, max(hi) if hi else 0.0)
+    # 車道載重：均布放在彎矩影響線同號區；集中載重放在縱距最大處（負彎矩放兩個不同跨）
+    area = {1: [0.0, 0.0], -1: [0.0, 0.0]}
+    peaks = {1: [], -1: []}
+    for j in range(len(spans)):
+        a0, b0 = xs[j], xs[j + 1]
+        pts = [(a0, x), (x, b0)] if (j == i and a0 < x < b0) else [(a0, b0)]
+        pk = {1: (0.0, None), -1: (0.0, None)}
+        for u0, v0 in pts:
+            n = max(1, int(round(grid_per_span * (v0 - u0) / spans[j])))
+            h = (v0 - u0) / n
+            q = [u0 + r * h for r in range(n)] + [v0]
+            em = [c.eta(x, p) for p in q]
+            es = [ev(p, (-1 if r == n else 1) if abs(p - x) < 1e-9 else 0) for r, p in enumerate(q)]
+            for p, m in zip(q, em):
+                for sg in (1, -1):
+                    if sg * m > sg * pk[sg][0] + 1e-12:
+                        pk[sg] = (m, p)
+            for r in range(n):
+                m0, m1, s0, s1 = em[r], em[r + 1], es[r], es[r + 1]
+                if m0 * m1 >= 0:
+                    sg = 1 if m0 + m1 >= 0 else -1
+                    area[sg][0] += (m0 + m1) * h / 2
+                    area[sg][1] += (s0 + s1) * h / 2
+                else:
+                    f = m0 / (m0 - m1)
+                    sm = s0 + (s1 - s0) * f
+                    sg = 1 if m0 > 0 else -1
+                    area[sg][0] += m0 * f * h / 2
+                    area[sg][1] += (s0 + sm) * f * h / 2
+                    area[-sg][0] += m1 * (1 - f) * h / 2
+                    area[-sg][1] += (sm + s1) * (1 - f) * h / 2
+        for sg in (1, -1):
+            if pk[sg][1] is not None:
+                peaks[sg].append(pk[sg])
+    for sg, k in ((1, 1), (-1, 2)):
+        pk = sorted(peaks[sg], key=lambda t: -sg * t[0])[:k]
+        M = TW_LANE_W * area[sg][0] + TW_LANE_PM * sum(t[0] for t in pk)
+        if sg * M > sg * out[sg][0]:
+            e2 = [ev2(t[1]) for t in pk]
+            out[sg] = (M, TW_LANE_W * area[sg][1] + TW_LANE_PM * sum(min(t) for t in e2),
+                       TW_LANE_W * area[sg][1] + TW_LANE_PM * sum(max(t) for t in e2))
+    return out
 
 
 def taiwan_cont_shear_at(spans: Sequence[float], x: float, side: str, w_dc: float, w_dw: float,
                          lanes: int, step: float = 0.25, grid_per_span: int = 400, stiff=None,
                          _cache=None) -> ContShearRow:
-    """連續梁斷面 x（side 側）DL＋台灣 HS20-44 活載設計剪力。stiff 同 taiwan_cont_envelope。"""
+    """連續梁斷面 x（side 側）DL＋台灣 HS20-44 活載設計剪力（1.3[D+1.67(L+I)]），並附 V_ci 需要的彎矩與同時剪力。
+
+    stiff 同 taiwan_cont_envelope。彎矩活載的衝擊係數用彎矩的衝擊長度；同時剪力用同一係數。
+    """
+    from .shear import factored_TW
     c = _cache or _ILCache(spans, stiff)
     fac = lanes * taiwan_lane_reduction(lanes)
     if c.flex is None:
         dc = cont_dl_shear(spans, w_dc, x, side)
         dw = cont_dl_shear(spans, w_dw, x, side)
+        mdc, mdw = cont_dl_moment(spans, w_dc, x), cont_dl_moment(spans, w_dw, x)
     else:
         wdc_fn = lambda t: w_dc * stiff.A_rel(t)
         dc = cont_dl_shear(spans, w_dc, x, side, c.flex, wdc_fn)
         dw = cont_dl_shear(spans, w_dw, x, side, c.flex)
+        mdc, mdw = c.flex.dl_moment(wdc_fn, x), c.flex.dl_moment(lambda t: w_dw, x)
     lv = _live_shear_at(c, x, side, step, grid_per_span)
     lp, ln = lv.pos * (1 + lv.I) * fac, lv.neg * (1 + lv.I) * fac
-    return ContShearRow(x, side, dc, dw, lp, ln, factored(dc, dw, lp, True),
-                        factored(dc, dw, ln, False), lv.I)
+    mv = _live_moment_with_shear(c, x, side, grid_per_span)
+    fp = fac * (1 + taiwan_impact(cont_impact_length(spans, x, +1)))
+    fn = fac * (1 + taiwan_impact(cont_impact_length(spans, x, -1)))
+    return ContShearRow(x, side, dc, dw, lp, ln, factored_TW(dc + dw, lp), factored_TW(dc + dw, ln), lv.I,
+                        mdc, mdw, mv[1][0] * fp, mv[-1][0] * fn, mv[1][1] * fp, mv[1][2] * fp,
+                        mv[-1][1] * fn, mv[-1][2] * fn)
 
 
 def secondary_shear(fm, spans: Sequence[float], x: float, side: str = "R") -> float:
@@ -606,19 +718,30 @@ def taiwan_cont_shear_envelope(spans: Sequence[float], points, w_dc: float, w_dw
             for x, sd in points]
 
 
+def secondary_moment_at(fm, spans: Sequence[float], x: float) -> float:
+    """預力次彎矩 M2(x) kN·m（各支承 X 線性內插；fm：ForceMethodM2Result）。"""
+    xs = _supports(spans)
+    return _moment_at(spans, xs, fm.X, x, 0.0)
+
+
 @dataclass
 class ShearScanRow:
     x: float
     side: str
-    dv: float
+    d: float
     row: ContShearRow
     V2: float
-    Vu: float            # 全斷面設計剪力（帶號）kN
+    M2: float
+    Vu: float            # 全斷面設計剪力（帶號，含 V2）kN
     Vu_web: float        # 每腹板 |Vu| kN
     P: float             # kN
     Vp_web: float        # kN（有利為正）
-    sigma1: float
     Vcw_web: float       # kN
+    Vci_web: float       # kN（inf＝不控制）
+    Vc_web: float        # kN
+    governs: str         # "Vci"／"Vcw"
+    sigma1: float        # AASHTO Service III、扣 V_p（參考）
+    sigma1_ok: bool
     Av_s_req: float
     s_code_max: float
     halved: bool
@@ -630,64 +753,48 @@ class ShearScanRow:
 def cont_shear_design_scan(spans: Sequence[float], prestress_at, fm, w_dc: float, w_dw: float,
                            lanes: int, h: float, yb: float, fc: float, bw: float, n_webs: int,
                            Av: float, step: float = 1.0, extra: Sequence[float] = (), stiff=None,
-                           sec=None, fsy: float = 420.0, phi: float = 0.85, stage_lam=None):
-    """連續梁全長剪力設計掃描＋箍筋間距分區。
+                           sec=None, fsy: float = 420.0, phi: float = 0.90, stage_lam=None):
+    """連續梁全長剪力設計掃描＋箍筋間距分區（公路橋梁設計規範 109.01 §8.20）。
 
     prestress_at(x) → (P kN, e_eff mm（等斷面參考軸、形心下為正）, Σ P·de_loc/dx kN)。
-    fm：continuous_prestress 結果（V2＝dM2/dx）。sec：參考斷面（Section）；stiff 給定時 f_pc 用局部斷面。
-    取樣：各跨自兩端 d_v 斷面起、step 間距，另加 extra（錨碇點前後、變斷面分界等）。
-    d_v＝max(0.9d_p, 0.72h)：該處恆載彎矩為負（受壓在底緣）時 d_p＝ȳb−e，否則 h−(ȳb−e)，迭代 3 次。
-    每斷面：V_u＝max(|V|,|V+V2|)、shear_web_at → 需 A_v/s；允許間距＝min(強度需求、最小箍筋、§8.20.3 上限)。
-    回傳 (rows, zones)；zones 由 stirrup_zones（支承面至 d_v 斷面沿用 d_v 斷面間距）。
-    stage_lam：逐跨施工的潛變重分配係數 λ（staging）；給定時恆載剪力改 t₁／∞ 兩狀態取不利。
+    fm：continuous_prestress 結果（M2、V2＝dM2/dx）。sec：參考斷面（Section，必填；V_ci 需要 A、I）；
+    stiff 給定時改用局部斷面。
+    取樣：各跨自兩端 h/2 起（§8.20.1 4.）、step 間距，另加 extra（錨碇點前後、變斷面分界等）。
+    每斷面：shear_section_TW → V_c＝min(V_ci, V_cw)、需 A_v/s；允許間距＝min(強度需求、最小箍筋、§8.20.3 上限)。
+    回傳 (rows, zones)；zones 由 stirrup_zones（支承面至 h/2 斷面沿用 h/2 斷面間距）。
+    stage_lam：逐跨施工的潛變重分配係數 λ（staging）；給定時恆載改 t₁／∞ 兩狀態取不利。
     """
-    from .shear import (shear_web_at, Av_s_min_TW, stirrup_max_spacing_TW, stirrup_pick_spacing,
+    from .shear import (shear_section_TW, Av_s_min_TW, stirrup_max_spacing_TW, stirrup_pick_spacing,
                         stirrup_zones)
-    from .model import Section
+    if sec is None:
+        raise ValueError("cont_shear_design_scan 需要 sec（V_ci 要用 A、I）")
     xs = _supports(spans)
-    ref = sec if sec is not None else Section(1.0, 1.0, yb, h)
-
-    def dv_at(x, side):
-        dv = 0.72 * h
-        for _ in range(3):
-            xx = x(dv) if callable(x) else x
-            P, e, _ps = prestress_at(xx)
-            yc = yb - e
-            neg = cont_dl_moment(spans, 1.0, xx) < 0
-            dp = yc if neg else h - yc
-            dv = max(0.9 * dp, 0.72 * h)
-        return dv
-
     pts = []
-    for k, L in enumerate(spans):
+    for k in range(len(spans)):
         a, b = xs[k], xs[k + 1]
-        dva = dv_at(lambda d, a=a: a + d / 1000, "R")
-        dvb = dv_at(lambda d, b=b: b - d / 1000, "L")
-        x0, x1 = a + dva / 1000, b - dvb / 1000
+        x0, x1 = a + h / 2000, b - h / 2000
         n = max(1, int(round((x1 - x0) / step)))
         cand = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
         cand += [e for e in extra if x0 < e < x1]
         for x in sorted(set(round(v, 6) for v in cand)):
-            side = "R" if x - a < b - x else "L"
-            pts.append((x, side))
+            pts.append((x, "R" if x - a < b - x else "L"))
     rows_env = taiwan_cont_shear_envelope(spans, pts, w_dc, w_dw, lanes, stiff)
     if stage_lam is not None:
-        from .staging import staged_shear_row
-        rows_env = [staged_shear_row(spans, r, w_dc, stage_lam) for r in rows_env]
+        from .staging import staged_shear_states
     Avs_min = Av_s_min_TW(fc, bw, fsy)
     out = []
     for (x, side), r in zip(pts, rows_env):
-        dv = dv_at(x, side)
         P, e, Ps = prestress_at(x)
-        V2 = secondary_shear(fm, spans, x, side)
-        Vu = design_shear_with_V2(r.Vu_pos, r.Vu_neg, V2)
-        secx = stiff.section_at(x) if stiff is not None else ref
-        sh = shear_web_at(P * 1e3, secx, Ps / P if P else 0.0, fc, bw, dv, Vu / n_webs * 1e3, n_webs, phi, fsy)
-        s_code, halved, crush_ok = stirrup_max_spacing_TW(max(sh.Vs_req, 0.0), fc, bw, dv, h)
+        V2, M2 = secondary_shear(fm, spans, x, side), secondary_moment_at(fm, spans, x)
+        secx = stiff.section_at(x) if stiff is not None else sec
+        states = staged_shear_states(spans, r, w_dc, stage_lam) if stage_lam is not None else None
+        sh = shear_section_TW(P, e, Ps / P if P else 0.0, secx, r, fc, bw, n_webs, M2, V2, fsy, phi, yb, states)
+        s_code, halved, crush_ok = stirrup_max_spacing_TW(max(sh.Vs_req, 0.0), fc, bw, sh.d, h)
         s_str = Av / sh.Av_s_req if sh.Av_s_req > 0 else float("inf")
         s_allow = min(s_str, Av / Avs_min, s_code)
-        out.append(ShearScanRow(x, side, dv, r, V2, Vu, abs(Vu) / n_webs, P, sh.Vp / 1e3, sh.sigma1,
-                                sh.Vcw / 1e3, sh.Av_s_req, s_code, halved, crush_ok, s_allow,
+        out.append(ShearScanRow(x, side, sh.d, r, V2, M2, sh.direction * sh.Vu * n_webs / 1e3, sh.Vu / 1e3, P,
+                                sh.Vp / 1e3, sh.Vcw / 1e3, sh.Vci / 1e3, sh.Vc / 1e3, sh.governs, sh.sigma1, sh.sigma1_ok,
+                                sh.Av_s_req, s_code, halved, crush_ok, s_allow,
                                 stirrup_pick_spacing(s_allow) if crush_ok else None))
     zones = stirrup_zones([o.x for o in out], [o.s_pick for o in out], xs)
     return out, zones

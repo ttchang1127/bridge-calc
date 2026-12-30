@@ -371,6 +371,13 @@ def simple_span_dl_shear(spans: Sequence[float], w: float, x: float, side: str =
     return w * (spans[i] / 2.0 - (x - xs[i]))
 
 
+def staged_shear_states(spans: Sequence[float], row, w_dc: float, lam: float):
+    """逐跨施工的兩個恆載狀態 [(V_dc, M_dc) t₁, (V_dc, M_dc) ∞]，供 shear_section_TW 的 states。"""
+    vI = simple_span_dl_shear(spans, w_dc, row.x, row.side)
+    mI = simple_span_dl_moment(spans, w_dc, row.x)
+    return [(vI, mI), (vI + lam * (row.V_dc - vI), mI + lam * (row.M_dc - mI))]
+
+
 def staged_shear_row(spans: Sequence[float], row, w_dc: float, lam: float):
     """把一列連續梁剪力（ContShearRow）改為 t₁／∞ 兩狀態取不利。
 
@@ -378,18 +385,18 @@ def staged_shear_row(spans: Sequence[float], row, w_dc: float, lam: float):
     斜率，**每跨內為常數**。端支承 t₁ 為 wL/2，大於連續的 3wL/8——只用連續體系會低估。
     回傳同欄位的 ContShearRow（V_dc 為控制狀態值），另附 V_dc_I／V_dc_inf／gov。
     """
-    from .influence_cont import ContShearRow, factored
+    from dataclasses import replace
+    from .shear import factored_TW
     vI = simple_span_dl_shear(spans, w_dc, row.x, row.side)
     vinf = vI + lam * (row.V_dc - vI)
     cand = []
     for tag, dc in (("t1", vI), ("inf", vinf)):
-        cand.append((tag, dc, factored(dc, row.V_dw, row.V_ll_pos, True),
-                     factored(dc, row.V_dw, row.V_ll_neg, False)))
+        cand.append((tag, dc, factored_TW(dc + row.V_dw, row.V_ll_pos), factored_TW(dc + row.V_dw, row.V_ll_neg)))
     p = max(cand, key=lambda c: c[2])
     n = min(cand, key=lambda c: c[3])
     ctrl = p if abs(p[2]) >= abs(n[3]) else n
-    out = ContShearRow(row.x, row.side, ctrl[1], row.V_dw, row.V_ll_pos, row.V_ll_neg,
-                       p[2], n[3], row.I)
+    mI, minf = (m for _, m in staged_shear_states(spans, row, w_dc, lam))
+    out = replace(row, V_dc=ctrl[1], Vu_pos=p[2], Vu_neg=n[3], M_dc=mI if ctrl[0] == "t1" else minf)
     out.V_dc_I, out.V_dc_II, out.V_dc_inf = vI, row.V_dc, vinf
     out.gov_pos, out.gov_neg = p[0], n[0]
     return out

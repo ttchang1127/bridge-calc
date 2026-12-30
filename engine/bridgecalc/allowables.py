@@ -6,7 +6,7 @@
 分類：
   使用階段 service：comp_service / comp_service_TW_permanent / tension_full_prestress / tension_serviceIII
   施拉階段 transfer：transfer_tension（拉）／transfer_comp（壓，依橋型 一般0.55/節塊0.60）
-  剪力 shear：principal_tension_TW（台灣主拉）
+  剪力 shear：principal_tension_AASHTO（主拉，參考；台灣第 8 章無此容許值）
   疲勞 fatigue：concrete_fatigue（混凝土壓疲勞）
   接縫 segmental：JOINT_MIN_COMPRESSION_MPa
   （PC 鋼材／鋼筋疲勞、灌漿驗收等 codified 限值見 durability.py 之 REBAR_LIMIT/GROUT/DESIGN_LIFE，
@@ -158,9 +158,13 @@ def long_term_factor_TW(by_Ig: bool = True, As_comp_ratio: float = 0.0) -> float
 
 # ────────────────────────────── 剪力（shear）──────────────────────────────
 
-def principal_tension_TW(fc: float) -> float:
-    """台灣主拉應力容許 = 0.3√f'c(kgf/cm²)，換算 MPa = 0.094√f'c。"""
-    return 0.094 * math.sqrt(fc)
+def principal_tension_AASHTO(fc: float) -> float:
+    """腹板主拉應力限值 0.110√f'c ksi＝0.289√f'c MPa（AASHTO LRFD 5.8.5、表 5.9.4.2.2-1；Service III）。
+
+    僅供參考：公路橋梁設計規範 109.01 第 8 章**沒有**主拉應力容許值。
+    2026-12-24 移除 principal_tension_TW（0.094√f'c）：那是式 (8-29) V_cw 係數的誤用，且 0.93 誤作 0.3。
+    """
+    return 0.289 * math.sqrt(fc)
 
 
 # ────────────────────────────── 疲勞（fatigue）──────────────────────────────

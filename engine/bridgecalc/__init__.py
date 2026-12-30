@@ -20,7 +20,7 @@ from .staging import (redistribution_factor, creep_redistribution,
                       simple_span_dl_moment, span_by_span_dead_load,
                       redistribution_is_linear, prestress_M2_redistribution,
                       timing_sensitivity, simple_span_tendon_segs, staged_envelope,
-                      simple_span_dl_shear, staged_shear_row,
+                      simple_span_dl_shear, staged_shear_row, staged_shear_states,
                       positive_moment_connection, pos_conn_strand, pos_conn_rebar,
                      negative_moment_connection, neg_top_tension_limit, NegMomentConnResult,
                      multi_stage_redistribution, StageSpec, MultiStageResult,
@@ -38,9 +38,9 @@ from .prestress import (compute_losses, LossResult, loss_profile,
                         LossProfileResult, LossPoint, parabolic_e, udl_moment)
 from .loads import combinations, lane_live_load
 from .service import stresses, Pe_min_zero_tension
-from .shear import (shear_web, shear_web_at, stirrup_max_spacing_TW, stirrup_pick_spacing,
-                    stirrup_zones, STD_STIRRUP_SPACINGS, ShearResult, phiVn, Av_s_min_TW, Av_s_min_AASHTO,
-                    principal_tension_limit_TW)
+from .shear import (shear_web, stirrup_max_spacing_TW, stirrup_pick_spacing, stirrup_zones, STD_STIRRUP_SPACINGS, ShearResult,
+                    phiVn, Av_s_min_TW, Av_s_min_AASHTO, shear_section_TW, Vcw_TW, Vci_TW,
+                    Mcr_TW, factored_TW, effective_depth_TW, sqrt_fc_TW, principal_tension, PHI_V_TW)
 from .flexure import flexural_strength, FlexureResult, beta1
 from .deflection import deflection_analysis, DeflectionResult
 from .influence import (il_moment_simple, il_shear_simple, il_moment_peak,
@@ -65,7 +65,7 @@ from .influence_cont import (cont_support_moments_point, cont_support_moments_un
                              ContLiveShear, taiwan_cont_live_shear, ContShearRow,
                              taiwan_cont_shear_at, secondary_shear, design_shear_with_V2,
                              taiwan_rear_spacings, taiwan_cont_shear_envelope, ShearScanRow,
-                             cont_shear_design_scan)
+                             cont_shear_design_scan, secondary_moment_at)
 from .variable_section import (section_from_dims, HaunchProfile, haunch_profile,
                                ContFlex, gauss_integrate)
 from .continuous import (secondary_moment, primary_moment, flexural_strength_T,
@@ -122,7 +122,8 @@ __all__ = [
     "strut_fcu_aashto", "strut_capacity_aashto", "node_capacity_aashto", "tie_strength_aashto",
     "strut_eps1", "NODE_LIMIT_AASHTO", "blister_stm", "BlisterSTMResult",
     "shear_web", "ShearResult", "phiVn", "Av_s_min_TW", "Av_s_min_AASHTO",
-    "principal_tension_limit_TW",
+    "principal_tension", "shear_section_TW", "ShearResult", "Vcw_TW", "Vci_TW", "Mcr_TW", "factored_TW",
+    "effective_depth_TW", "sqrt_fc_TW", "PHI_V_TW", "secondary_moment_at", "staged_shear_states",
     "flexural_strength", "FlexureResult", "beta1",
     "deflection_analysis", "DeflectionResult",
     "il_moment_simple", "il_shear_simple", "il_moment_peak",
@@ -140,7 +141,7 @@ __all__ = [
     "ContLiveMoment", "taiwan_cont_envelope", "ContEnvelopeRow",
     "cont_shear_il", "cont_dl_shear", "cont_shear_impact_length", "ContLiveShear",
     "taiwan_cont_live_shear", "ContShearRow", "taiwan_cont_shear_at", "secondary_shear",
-    "design_shear_with_V2", "shear_web_at", "taiwan_rear_spacings", "taiwan_cont_shear_envelope",
+    "design_shear_with_V2", "taiwan_rear_spacings", "taiwan_cont_shear_envelope",
     "ShearScanRow", "cont_shear_design_scan", "stirrup_max_spacing_TW", "stirrup_pick_spacing",
     "stirrup_zones", "STD_STIRRUP_SPACINGS",
     "section_from_dims", "HaunchProfile", "haunch_profile", "ContFlex", "gauss_integrate",

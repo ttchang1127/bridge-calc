@@ -40,7 +40,7 @@ from bridgecalc import (Section, Tendon, compute_losses, combinations,
                         cont_dl_moment, taiwan_lane_reduction, pier_cap_tendon_segs,
                         top_slab_tendon_check, section_from_dims, haunch_profile, ContFlex,
                         cont_support_moments_point, taiwan_cont_envelope, cont_shear_il,
-                        cont_dl_shear, taiwan_cont_live_shear, taiwan_lane_shear, shear_web_at, taiwan_cont_shear_at,
+                        cont_dl_shear, taiwan_cont_live_shear, taiwan_lane_shear, taiwan_cont_shear_at,
                         taiwan_rear_spacings, max_moment_moving, anchor_slip_loss,
                         pier_cap_tendon_force, gauss_integrate, friction_at, tendon_slip_loss,
                         segmented_tendon_force, segmented_friction_profile,
@@ -111,31 +111,32 @@ def test_design_adequate():
     assert L.Pe >= Pe_min_zero_tension(sec, ten.e, M_serv)     # 8組×19股（HS20）足夠
 
 
-def test_shear_D1():
-    """D1 腹板抗剪：Pe 與設計剪力都由引擎串接（V_u＝d_v 斷面實算 ÷2 腹板 ≈ 2,298）。"""
+def _shear_D1():
     Pe = compute_losses(ten, sec, M_DC, M_DW).Pe
-    Vu = taiwan_cont_shear_at([40], 1.692, "R", sec.A / 1e6 * 24.5, 20, 2).Vu_pos / 2
-    _close(Vu, 2297.7, 0.5)
-    s = shear_web(Pe, sec, ten.e, fc=40, bw_eff=250, dv=1692,
-                  Vu=Vu * 1e3, x_control=1692, L=40000)
-    _close(s.fpc, 4.68, 0.05)
-    _close(s.Vp / 1e3, 1204, 10)         # kN（每腹板）
-    _close(s.sigma1, 3.57, 0.05)
-    _close(s.Vcw / 1e3, 2050, 10)        # kN
-    _close(s.Vs_req / 1e3, 653, 10)      # kN
-    assert not s.sigma1_ok               # 近支承主拉超限（靠箍筋）→ 設計常態
+    return shear_web(Pe, sec, ten.e, 40, 250, taiwan_cont_shear_at([40], 1.05, "R", sec.A / 1e6 * 24.5, 20, 2), 40000)
+
+
+def test_shear_D1():
+    """D1 腹板抗剪（109.01 §8.20，h/2 斷面，每腹板）。期望值由 tests/shear_independent.py 獨立算出。"""
+    s = _shear_D1()
+    _close(s.Vu / 1e3, 2535.6, 1)        # 1.3[D+1.67(L+I)] ÷ 2
+    _close(s.fpc, 4.684, 0.005)
+    _close(s.Vp / 1e3, 1246.3, 1)
+    _close(s.Vcw / 1e3, 2610.1, 2)
+    _close(s.Vci / 1e3, 7643.0, 30)       # 軸重在斷面上，取左、右兩側較小者
+    assert s.governs == "Vcw"
+    _close(s.Vs_req / 1e3, 207.2, 3)
+    _close(s.sigma1, 0.227, 0.005)       # AASHTO Service III、扣 V_p（參考）
+    assert s.sigma1_ok
 
 
 def test_shear_D16at250_passes():
-    """D16@250 雙腳箍（Av/s=1.590）→ φVn=2,702 > Vu=2,298（8組×19；2 車道 8組×21 為 2,823）。"""
-    Pe = compute_losses(ten, sec, M_DC, M_DW).Pe
-    Vu = taiwan_cont_shear_at([40], 1.692, "R", sec.A / 1e6 * 24.5, 20, 2).Vu_pos / 2
-    s = shear_web(Pe, sec, ten.e, fc=40, bw_eff=250, dv=1692,
-                  Vu=Vu * 1e3, x_control=1692, L=40000)
+    """D16@250 雙腳箍（Av/s=1.590）→ φVn＝0.9(2,610.1＋1.5896×420×1,680/1,000)＝3,358.5 > Vu 2,535.6。"""
+    s = _shear_D1()
     Av_s = 397.4 / 250                   # D16 雙腳 @250mm
-    cap = phiVn(s.Vcw, Av_s, dv=1692)
-    _close(cap / 1e3, 2702, 15)          # kN
-    assert cap >= Vu * 1e3               # 通過
+    cap = phiVn(s.Vc, Av_s, s.d)
+    _close(cap / 1e3, 3358.5, 3)         # kN
+    assert cap >= s.Vu                   # 通過
     assert Av_s >= Av_s_min_TW(40, 250)  # ≥ 最小箍筋
 
 
@@ -431,9 +432,11 @@ def test_cont_shear_taiwan():
     _close(RB, 20 / 40 + 20 * (40 ** 2 - 20 ** 2) / (4 * 40 ** 2) * 2 / 40, 1e-9)
     g = golden["cont_shear_taiwan"]
     assert g["case_Vu_design"] == g["case_Vu_neg"]                        # V2 於墩左有利 → 不折減
-    assert g["case_phiVn_D16x2_s250_kN"] < abs(g["case_Vu_design"]) / 2 < g["case_phiVn_D16x2_s200_kN"]
-    assert shear_web_at(1e6, sec, -0.05, 40, 250, 1500, -1e6).Vp > 0      # 同號（墩左：腱上升、剪力負）→ 有利
-    assert shear_web_at(1e6, sec, -0.05, 40, 250, 1500, 1e6).Vp < 0       # 反號 → 不利
+    _close(g["case_Vu_neg"], 1.3 * (g["case_V_dc"] - 20 * (5 * 40 / 8 - 1.05) + 1.67 * g["case_V_ll_neg"]), 0.05)
+    c = g["case"]
+    assert c["governs"] == "Vcw" and c["Vci_side"] == -1                  # 墩旁負彎矩側
+    _close(c["Vp_kN"], abs(g["case_P_slope_kN"]) / 2, 0.01)               # 腱往墩頂上升，與 V_u 同號 → 有利
+    assert g["case_phiVn_D16x2_s600_kN"] < abs(g["case_Vu_design"]) / 2 < g["case_phiVn_D16x2_s250_kN"]
 
 
 def test_rear_axle_scan():
@@ -453,17 +456,17 @@ def test_rear_axle_scan():
     assert lv.V_neg == 9.15 and lv.truck_neg < fixed[1] - 30      # 長軸距使兩後軸分落兩跨最負區
 
 
-def test_simple_shear_dv():
-    """簡支 d_v 斷面設計剪力：DL w(L/2−x)、車道 w(L−x)²/(2L)+P_V(L−x)/L、卡車＝max_shear_moving。"""
-    g = golden["simple_shear_dv"]
-    L, x = 40.0, 1.692
+def test_simple_shear_h2():
+    """簡支 h/2 斷面設計剪力：DL w(L/2−x)、車道 w(L−x)²/(2L)+P_V(L−x)/L、卡車＝max_shear_moving。"""
+    g = golden["simple_shear_h2"]
+    L, x = 40.0, 1.05
     w_dc = sec.A / 1e6 * 24.5
     _close(g["V_dc"], w_dc * (L / 2 - x), 1e-3)
     _close(g["lane"], 9.4 * (L - x) ** 2 / (2 * L) + 116 * (L - x) / L, 1e-3)
     _close(g["truck"], max_shear_moving(L, x), 0.5)            # 引擎 0.05 m 格點＋軸在斷面；簡支函式 0.1 m 步進
     _close(g["I"], taiwan_impact(L - x), 1e-6)                    # 衝擊長度＝至較遠支點
     ll = max(g["truck"], g["lane"]) * (1 + g["I"]) * 2
-    _close(g["Vu_total"], 1.25 * g["V_dc"] + 1.5 * g["V_dw"] + 1.75 * ll, 0.01)
+    _close(g["Vu_total"], 1.3 * (g["V_dc"] + g["V_dw"] + 1.67 * ll), 0.02)
 
 
 def test_pier_cap_tendon_losses():
@@ -482,9 +485,12 @@ def test_pier_cap_tendon_losses():
 
 
 def test_cont_shear_scan():
-    """全長剪力掃描：最不利＝墩側 d_v 單點檢核；分區連續涵蓋全長且對稱；間距 ≤ 允許值；錨碇前後 V_p 驟變。"""
+    """全長剪力掃描：最不利在跨度中段（V_ci 控制），不是墩旁；分區連續涵蓋全長且對稱；間距 ≤ 允許值；錨碇前後 V_p 驟變。"""
     g, gs = golden["cont_shear_scan"], golden["cont_shear_taiwan"]
-    _close(g["worst_Av_s"], gs["case_Av_s_req"], 1e-4)
+    _close(g["worst_Av_s"], 0.8926, 2e-4)        # x＝12.02 m；期望值由 shear_independent.py 逐斷面算出
+    _close(g["worst_x"], 12.021, 2e-3)
+    assert g["worst_Av_s"] > gs["case"]["Av_s_req"]
+    assert g["worst_governs"] == "Vci" and 0 < g["n_Vci"] < g["n_rows"]
     z = g["zones"]
     assert z[0][0] == 0 and z[-1][1] == 80
     assert all(abs(z[i][1] - z[i + 1][0]) < 1e-6 for i in range(len(z) - 1))
@@ -502,7 +508,7 @@ def test_cont_shear_scan():
         assert r.s_pick is None or r.s_pick in STD_STIRRUP_SPACINGS
         if r.halved:
             assert r.s_code_max == 300
-    assert g["anchorR_Vp"] > 3 * g["anchorL_Vp"] and g["anchorL_s"] < g["anchorR_s"]
+    assert g["anchorR_Vp"] > 3 * g["anchorL_Vp"]
     s_max, halved, ok = stirrup_max_spacing_TW(0.34 * 40 ** 0.5 * 250 * 1512, 40, 250, 1512, 2100)
     assert halved and s_max == 300 and ok
     assert not stirrup_max_spacing_TW(0.67 * 40 ** 0.5 * 250 * 1512, 40, 250, 1512, 2100)[2]
@@ -1372,9 +1378,9 @@ def test_staged_shear_restraint_constant_and_end_support_governs():
           for r in (taiwan_cont_shear_at(_SPANS, x, "R", _W_SBS, 20, 2) for x in (1, 10, 20, 30, 39))]
     for v in dv:
         _close(v, dv[0], 1e-9)                      # 束制彎矩線性 → 束制剪力常數
-    r = taiwan_cont_shear_at(_SPANS, 1.692, "R", _W_SBS, 20, 2)
+    r = taiwan_cont_shear_at(_SPANS, 1.05, "R", _W_SBS, 20, 2)
     s = staged_shear_row(_SPANS, r, _W_SBS, lam)
-    _close(s.V_dc_I, _W_SBS * (20 - 1.692), 1e-6)   # 簡支 w(L/2 − a)
+    _close(s.V_dc_I, _W_SBS * (20 - 1.05), 1e-6)   # 簡支 w(L/2 − a)
     assert s.gov_pos == "t1" and s.Vu_pos > r.Vu_pos
 
 
@@ -1872,14 +1878,11 @@ if __name__ == "__main__":
     print(f"  sigma_top      = {st:+7.2f} MPa    [-6.87]")
     print(f"  Pe_min(零拉)   = {pem/1e3:7.0f} kN     [22,311]")
     print(f"  設計足夠       = {'OK' if L.Pe>=pem else 'NG'}  (Pe {L.Pe/1e3:.0f} >= Pe_min {pem/1e3:.0f})")
-    Vu_dv = taiwan_cont_shear_at([40], 1.692, "R", sec.A / 1e6 * 24.5, 20, 2).Vu_pos / 2
-    s = shear_web(L.Pe, sec, ten.e, fc=40, bw_eff=250, dv=1692,
-                  Vu=Vu_dv * 1e3, x_control=1692, L=40000)
-    cap = phiVn(s.Vcw, 397.4 / 250, dv=1692)
-    print("\n=== D1 腹板抗剪（串接引擎算的 Pe 與 V_u）===")
-    print(f"  Vu(d_v)/腹板={Vu_dv:.0f}[2,298]")
-    print(f"  fpc={s.fpc:.2f}[5.05]  Vp={s.Vp/1e3:.0f}[1,299]  sigma1={s.sigma1:.2f}[3.46] (限{s.sigma1_limit:.3f}→{'超→靠箍筋' if not s.sigma1_ok else 'OK'})")
-    print(f"  Vcw={s.Vcw/1e3:.0f}[2,192]  Vs_req={s.Vs_req/1e3:.0f}[512]  phiVn(D16@250)={cap/1e3:.0f}[2,823] > Vu -> {'OK' if cap>=Vu_dv*1e3 else 'NG'}")
+    s = _shear_D1()
+    print("\n=== D1 腹板抗剪（109.01 §8.20，h/2 斷面，每腹板；[ ] 為獨立重算值）===")
+    print(f"  Vu={s.Vu/1e3:.0f}[2,536]  fpc={s.fpc:.2f}[4.68]  Vp={s.Vp/1e3:.0f}[1,246]")
+    print(f"  Vcw={s.Vcw/1e3:.0f}[2,610]  Vci={s.Vci/1e3:.0f}[7,643] → {s.governs} 控制  Vs_req={s.Vs_req/1e3:.0f}[207]")
+    print(f"  phiVn(D16@250)={phiVn(s.Vc, 397.4/250, s.d)/1e3:.0f}[3,358]  sigma1={s.sigma1:.2f}（AASHTO，參考，限 {s.sigma1_limit:.2f}）")
 
     ten19 = Tendon(8, 19, 1109)
     L19 = compute_losses(ten19, sec, M_DC, M_DW)

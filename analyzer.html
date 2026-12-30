@@ -131,8 +131,8 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
     <tr><th>跨徑／斷面</th><td x-text="L+' m　｜　頂寬 '+topW+' × 高 '+h+' mm　｜　f\'c = '+fc+' MPa'"></td></tr>
     <tr><th>箱梁檢核結果</th><td x-text="R.npass+' / '+R.ntot+' 通過'+(R.matchGolden?'（對齊 40m 黃金範例）':'')"></td></tr>
   </table>
-<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-29）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。抗剪檢核也在修正中。</div>
-  <div class="cv-note">本計算書由 bridge-calc 產生；每項數值均由 <b>engine.js</b> 計算並對 <b>golden_answers.json</b>（Python 引擎黃金答案，JS 322 項）驗證。<br>頁碼請於瀏覽器列印對話框勾選「頁首及頁尾」輸出。</div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
+  <div class="cv-note">本計算書由 bridge-calc 產生；每項數值均由 <b>engine.js</b> 計算並對 <b>golden_answers.json</b>（Python 引擎黃金答案，JS 723 項）驗證。<br>頁碼請於瀏覽器列印對話框勾選「頁首及頁尾」輸出。</div>
 </div>
 
 <!-- 送審計算書：目錄 -->
@@ -150,10 +150,10 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
   <div class="m" x-text="pjName+'　設計計算書　｜　'+(pjFirm||'—')+'　｜　'+pjDate+'　｜　版次 '+(pjRev||'—')"></div>
 </div>
 
-<div class="load-factor-notice no-print" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-29）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。抗剪檢核也在修正中。</div>
+<div class="load-factor-notice no-print" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 <div class="bar no-print">
   <div class="bar-row">
-    <div><h1>橋梁設計計算器平台</h1><div class="sub">單頁・分頁式・全引擎｜核心 = <code>engine.js</code>（四域合一 BC/SE/CE/RF，對 golden 322 項驗證）</div></div>
+    <div><h1>橋梁設計計算器平台</h1><div class="sub">單頁・分頁式・全引擎｜核心 = <code>engine.js</code>（四域合一 BC/SE/CE/RF，對 golden 723 項驗證）</div></div>
   </div>
   <div class="bar-row" style="margin-top:8px">
     <span class="pass">箱梁檢核 <b x-text="R.npass"></b>/<span x-text="R.ntot"></span> 通過</span>
@@ -297,16 +297,16 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
     <div class="cite">自重 = A×24.5 kN/m³；M = wL²/8；活載 = 台灣 HS20-44「卡車或車道取大」×衝擊×車道數。</div>
   </div>
   <div class="card" x-show="LD"><h2>彎矩圖 BMD・剪力圖 SFD（包絡）</h2>
-    <div class="legend"><span><i style="border-top:2px dashed #64748b"></i>靜載 DC+DW</span><span><i style="border-top:2px solid #1d4ed8"></i>Service I</span><span><i style="border-top:2px solid #dc2626"></i>Strength I（Mu／Vu）</span></div>
+    <div class="legend"><span><i style="border-top:2px dashed #64748b"></i>靜載 DC+DW</span><span><i style="border-top:2px solid #1d4ed8"></i>Service I</span><span><i style="border-top:2px solid #dc2626"></i>強度（Mu：AASHTO Strength I；Vu：臺灣組合 I 1.3[D+1.67(L+I)]）</span></div>
     <div class="hint">彎矩包絡（kN·m，正彎矩畫在受拉側）</div>
     <div class="figbox"><svg viewBox="0 0 640 200" style="width:100%;max-width:640px;height:auto" x-html="LD&&LD.bmd"></svg></div>
-    <div class="hint">剪力包絡（kN，全斷面；紫虛線＝d<sub>v</sub> 臨界斷面）</div>
+    <div class="hint">剪力包絡（kN，全斷面；紫虛線＝h/2 控制斷面，§8.20.1）</div>
     <div class="figbox"><svg viewBox="0 0 640 228" style="width:100%;max-width:640px;height:auto" x-html="LD&&LD.sfd"></svg></div>
     <div class="grid" style="margin-top:10px">
       <div class="metric"><div class="l">包絡 Mu 峰值</div><div class="v" x-text="LD&&(fmt(LD.pMu.Mu)+' kN·m')"></div></div>
       <div class="metric"><div class="l">引擎設計 Mu（峰值疊加）</div><div class="v" x-text="LD&&(fmt(LD.MuEng)+' kN·m')"></div></div>
       <div class="metric"><div class="l">支承 Vu（全斷面）</div><div class="v" x-text="LD&&(fmt(LD.V0u)+' kN')"></div></div>
-      <div class="metric"><div class="l">V<sub>u</sub>(d<sub>v</sub>)／腹板</div><div class="v" x-text="LD&&(fmt(LD.VuDv)+' kN')"></div></div>
+      <div class="metric"><div class="l">V<sub>u</sub>(h/2)／腹板</div><div class="v" x-text="LD&&(fmt(LD.VuH2)+' kN')"></div></div>
     </div>
     <div class="selfchk" x-show="LD">
       <div><span :class="LD&&LD.mOk?'ok':'ng'" x-text="LD&&LD.mOk?'✓':'✗'"></span>
@@ -330,7 +330,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
       <label>鋼腱組數<input type="number" x-model.number="ntd" step="1"></label>
       <label>每組股數<input type="number" x-model.number="strands" step="1"></label>
       <label>偏心 e (mm)<input type="number" x-model.number="e" step="5"></label>
-      <label title="預設雙端張拉＝40 m 參考橋（golden／算例）的定義。交錯端（C4 §六）使相鄰腱摩擦對稱，但端部半數腱由遠端拉來，d_v 處 P 約低 8%">張拉端配置
+      <label title="預設雙端張拉＝40 m 參考橋（golden／算例）的定義。交錯端（C4 §六）使相鄰腱摩擦對稱，但端部半數腱由遠端拉來，近支承 P 約低 8%">張拉端配置
         <select x-model="jackEnd" style="width:100%;height:30px;border:0.5px solid #cbd5e1;border-radius:6px;font-size:13px">
           <option value="both">雙端張拉（參考橋定義）</option>
           <option value="alt">交錯端（相鄰腱左右輪流）</option>
@@ -620,7 +620,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
     </table>
     <div class="hint" x-show="DS.lossBad" x-cloak style="color:var(--ng)">✗ 預力損失已達 <b x-text="fmt(DS.lossPct,1)+'%'"></b>（f<sub>pe</sub> 過低）——此配置不合理，反解結果不可用，請先加大斷面或減少鋼腱。</div>
     <div class="hint no-print" x-show="DS.cgsBot<100" x-cloak style="color:var(--ng)">⚠ 套用該垂度後 CGS 距梁底僅 <b x-text="fmt(DS.cgsBot)"></b> mm，請確認保護層與管道尺寸。</div>
-    <div class="cite">反解＝驗算之逆，與引擎同式：P<sub>e,min</sub>＝M·A/(S<sub>b</sub>+A·e)；n＝⌈P<sub>e</sub>/(股數·A<sub>p</sub>·f<sub>pe</sub>)⌉；a＝LBR·w<sub>DL</sub>·L²/(8P<sub>e</sub>)；S<sub>b,min</sub>＝(M−P<sub>e</sub>e)/(σ<sub>lim</sub>+P<sub>e</sub>/A)。四式皆對 <code>design_inverse</code> golden 驗證（Python 60/60・JS 322/322）。<b>套用為手動</b>，避免與下游檢核循環重算。</div>
+    <div class="cite">反解＝驗算之逆，與引擎同式：P<sub>e,min</sub>＝M·A/(S<sub>b</sub>+A·e)；n＝⌈P<sub>e</sub>/(股數·A<sub>p</sub>·f<sub>pe</sub>)⌉；a＝LBR·w<sub>DL</sub>·L²/(8P<sub>e</sub>)；S<sub>b,min</sub>＝(M−P<sub>e</sub>e)/(σ<sub>lim</sub>+P<sub>e</sub>/A)。四式皆對 <code>design_inverse</code> golden 驗證（Python 60/60・JS 723/723）。<b>套用為手動</b>，避免與下游檢核循環重算。</div>
   </div>
   <div class="card"><h2>鋼腱縱剖面（G1・拋物線）</h2>
     <div class="figbox"><svg viewBox="0 0 640 146" style="width:100%;max-width:640px;height:auto" x-html="R.svgElev"></svg></div>
@@ -635,7 +635,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
           <div class="v" style="font-size:14px" x-text="CB&&CB.m2?(fmt(Math.max.apply(null,CB.m2.segs.filter(g=>g.kind==='sag').map(g=>g.w)),1)+' ↑ / '+fmt(Math.min.apply(null,CB.m2.segs.filter(g=>g.kind==='hog').map(g=>g.w)),1)+' ↓ kN/m'):'（⑦ 未計入 M₂）'"></div></div>
       </template>
       <template x-if="!contLine">
-        <div class="metric"><div class="l">d<sub>v</sub> 處斜率（引擎 Vp 用）</div><div class="v" x-text="R.shSlope.toFixed(4)"></div></div>
+        <div class="metric"><div class="l">h/2 處斜率（引擎 Vp 用）</div><div class="v" x-text="R.shSlope.toFixed(4)"></div></div>
       </template>
       <template x-if="contLine">
         <div class="metric"><div class="l">反曲點 里程</div>
@@ -920,13 +920,13 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
     </div>
     <div class="hint">箍筋 Av = <span x-text="stirrupBar==='custom'?'自訂':stirrupBar"></span> × <span x-text="stirrupLegs"></span> 肢 = <b x-text="avAuto.toFixed(1)"></b> mm²（號數自動帶）　→　Av/s = <b x-text="(avAuto/sv).toFixed(2)"></b> mm²/mm</div>
     <div class="hint"><label style="display:inline-flex;gap:5px;align-items:center">
-      <input type="checkbox" x-model="VuAuto"> V<sub>u</sub> 由載重包絡自動帶入（d<sub>v</sub> 斷面，引擎實算）</label>
-      　<span x-text="'d_v = '+fmt(R.dv)+' mm 處：V_DC '+fmt(R.VuRow.V_dc)+'、V_DW '+fmt(R.VuRow.V_dw)+'、V_LL+IM '+fmt(R.VuRow.V_ll_pos)+'（I '+fmt(R.VuRow.I*100,1)+'%）→ Strength I '+fmt(R.VuRow.Vu_pos)+' kN ÷ '+nWeb+' 腹板 = '+fmt(R.VuAutoW)+' kN／腹板'"></span></div>
+      <input type="checkbox" x-model="VuAuto"> V<sub>u</sub> 由載重自動帶入（h/2 斷面，1.3[D+1.67(L+I)]，引擎實算）</label>
+      　<span x-text="'h/2 = '+fmt(R.xc)+' mm 處：V_DC '+fmt(R.VuRow.V_dc)+'、V_DW '+fmt(R.VuRow.V_dw)+'、V_LL+IM '+fmt(R.VuRow.V_ll_pos)+'（I '+fmt(R.VuRow.I*100,1)+'%）→ 強度組合 I '+fmt(R.VuRow.Vu_pos)+' kN ÷ '+nWeb+' 腹板 = '+fmt(R.VuAutoW)+' kN／腹板'"></span></div>
     <div class="hint" x-show="!VuAuto" x-cloak style="color:var(--ng)">⚠ 目前使用手動 V<sub>u</sub> = <b x-text="fmt(Vu)"></b> kN／腹板（包絡實算 <b x-text="fmt(R.VuAutoW)"></b>）——改了跨徑、載重或斷面時手動值不會跟著變。</div>
   </div>
   <div class="card"><h2>腹板抗剪・撓度</h2>
     <div class="hint" x-show="R.lp" x-cloak style="margin-bottom:6px">
-      剪力所用預力取 <b>d<sub>v</sub> 斷面的 P(x)</b>（x = <span x-text="fmt(R.dv/1000,2)"></span> m）＝
+      剪力所用預力取 <b>h/2 斷面的 P(x)</b>（x = <span x-text="fmt(R.xc/1000,2)"></span> m）＝
       <b x-text="fmt(R.PeShear/1e3,0)+' kN'"></b>，跨中單點 P<sub>e</sub> 為 <span x-text="fmt(R.loss.Pe/1e3,0)"></span> kN
       （<span :class="R.PeShear<R.loss.Pe?'ng':''" x-text="((R.PeShear/R.loss.Pe-1)*100).toFixed(1)+' %'"></span>）。
       V<sub>p</sub> 與 f<sub>pc</sub> 都與 P 成正比——以跨中值代入會高估腹板抗剪；交錯端張拉時端部半數腱由遠端拉來，差異最大。見 ③ 的 P(x) 表。
@@ -945,7 +945,7 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
         </div>
       </div>
     </template>
-    <div style="margin-top:12px"><div class="hint">D1 莫耳圓（主拉 σ1 vs 台灣容許）</div>
+    <div style="margin-top:12px"><div class="hint">D1 莫耳圓（主拉 σ1，AASHTO 5.8.5 Service III，參考）</div>
       <svg viewBox="0 0 225 135" style="width:225px;height:auto" x-html="R.svgMohr"></svg></div>
   </div>
 </div>
@@ -1123,21 +1123,22 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
         跨中由 <b x-text="CB&&CB.mid.govP==='t1'?'t₁ 合龍當下':'∞ 長期'"></b>、
         中墩由 <b x-text="CB&&CB.pier&&CB.pier.govN==='t1'?'t₁ 合龍當下':'∞ 長期'"></b> 控制；表中 M_DL 為控制狀態值。
         恆載<b>剪力</b>同樣兩狀態取不利（中墩剪力表與全長箍筋分區皆已套用）：端支承在 t₁ 為簡支 wL/2，大於連續 3wL/8——
-        40+40 端部 d_v 斷面 Vu 約 +19%、箍筋由 @450 收緊到 @250。
+        40+40 端部 h/2 斷面 Vu 約 +18%；跨內正彎矩變大也會使 V_ci 變小，箍筋須重看分區表。
       </div>
     <div class="cite">包絡由引擎 <code>BC.taiwanContEnvelope</code> 算出（解析三彎矩法、EI 常數；Python <code>taiwan_cont_envelope</code> 同式、golden 驗證）：DL＝均布解析解；LL＝HS20-44 軸組雙向掃描（<b>中後軸距 4.25～9.15 m 逐 0.25 m 掃描</b>，短跨墩頂常由長軸距控制）與車道載重取大 ×(1+I)× 車道數 × 多車道折減（3 車道 0.90、≥4 車道 0.75）。<b>負彎矩車道載重另加一個等集中載重於他跨</b>（§3.9，共 2 個）；<b>衝擊長度</b>正彎矩取該跨、負彎矩取相鄰兩跨平均（§3.13）。每跨取 <b x-text="CB?CB.ne:''"></b> 個斷面。自重取 ① 斷面（<span x-text="R.wsw.toFixed(0)"></span> kN/m）、SDL 與車道數取 ②。</div>
   </div>
 
-  <div class="card" x-show="contShear" x-cloak><h2>連續梁剪力檢核（各支承兩側 d<sub>v</sub> 斷面・D1）</h2>
+  <div class="card" x-show="contShear" x-cloak><h2>連續梁剪力檢核（各支承兩側 h/2 斷面・D1・§8.20）</h2>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>斷面</th><th>x (m)</th><th>d<sub>v</sub></th><th>V<sub>DC</sub>／V<sub>DW</sub></th><th>V<sub>LL+IM</sub></th><th>V₂</th><th>設計 V<sub>u</sub>（全斷面）</th><th>每腹板 V<sub>u</sub>／V<sub>p</sub></th><th>σ₁（限 <span x-text="contShear?fmt(contShear.rows[0].sh.sigma1_limit,2):''"></span>）</th><th>φV<sub>n</sub>（現配）</th><th>需 A<sub>v</sub>/s → 最大間距</th><th style="width:40px">判定</th></tr></thead>
+      <thead><tr><th>斷面</th><th>x (m)</th><th>d</th><th>V<sub>DC</sub>／V<sub>DW</sub></th><th>V<sub>LL+IM</sub></th><th>V₂</th><th>設計 V<sub>u</sub>（全斷面）</th><th>每腹板 V<sub>u</sub>／V<sub>p</sub></th><th>V<sub>ci</sub>／V<sub>cw</sub>（每腹板，控制）</th><th>σ₁（AASHTO，參考，限 <span x-text="contShear?fmt(contShear.rows[0].sh.sigma1_limit,2):''"></span>）</th><th>φV<sub>n</sub>（現配）</th><th>需 A<sub>v</sub>/s → 最大間距</th><th style="width:40px">判定</th></tr></thead>
       <tbody><template x-for="r in (contShear?contShear.rows:[])" :key="r.name">
-        <tr><td x-text="r.name"></td><td x-text="fmt(r.x,2)"></td><td x-text="fmt(r.dv)"></td>
+        <tr><td x-text="r.name"></td><td x-text="fmt(r.x,2)"></td><td x-text="fmt(r.sh.d)"></td>
           <td x-text="fmt(r.row.V_dc)+'／'+fmt(r.row.V_dw)"></td>
           <td x-text="fmt(r.row.V_ll_pos)+'／'+fmt(r.row.V_ll_neg)+'（I '+fmt(r.row.I*100,1)+'%）'"></td>
           <td x-text="fmt(r.V2)"></td><td x-text="fmt(r.Vu)"></td>
           <td x-text="fmt(r.VuW)+'／'+fmt(r.sh.Vp/1e3)"></td>
-          <td :class="r.sh.sigma1_ok?'':'mut'" x-text="fmt(r.sh.sigma1,2)+(r.sh.sigma1_ok?' ✓':' 超→靠箍筋')"></td>
+          <td x-text="(isFinite(r.sh.Vci)?fmt(r.sh.Vci/1e3):'不控制')+'／'+fmt(r.sh.Vcw/1e3)+'（'+(r.sh.governs==='Vci'?'V_ci':'V_cw')+'）'"></td>
+          <td class="mut" x-text="fmt(r.sh.sigma1,2)+(r.sh.sigma1_ok?' ✓':' 超限')"></td>
           <td :class="r.phiVn>=r.VuW?'ok':'ng'" x-text="fmt(r.phiVn)"></td>
           <td x-text="r.AvsReq>0?(fmt(r.AvsReq,2)+' → s ≤ '+fmt(r.sMax)):'混凝土即足'"></td>
           <td style="text-align:center" :class="r.ok?'ok':'ng'" x-text="r.ok?'✓':'✗'"></td></tr>
@@ -1152,11 +1153,11 @@ th{color:var(--mut);font-weight:500}td:first-child,th:first-child{text-align:lef
           <td :class="z[2]==null?'ng':''" x-text="z[2]==null?'✗ 不足（改號數／肢數或加厚腹板）':('@'+z[2]+' mm')"></td>
           <td x-text="(function(rs){ var m=rs.filter(function(r){return r.x>=z[0]-1e-6&&r.x<=z[1]+1e-6}); return m.length?fmt(Math.max.apply(null,m.map(function(r){return r.Av_s_req})),2):'—'; })(contStirrups.rows)"></td>
           <td x-text="(function(rs){ var m=rs.filter(function(r){return r.x>=z[0]-1e-6&&r.x<=z[1]+1e-6}); return m.length?fmt(Math.min.apply(null,m.map(function(r){return r.s_code_max}))):'—'; })(contStirrups.rows)"></td>
-          <td class="mut" x-text="(function(rs){ var m=rs.filter(function(r){return r.x>=z[0]-1e-6&&r.x<=z[1]+1e-6}); var n=[]; if(m.some(function(r){return r.halved})) n.push('V_s 大 → 上限減半'); if(m.some(function(r){return !r.crush_ok})) n.push('超腹板壓碎上限'); if(m.length&&m.every(function(r){return r.Av_s_req<=0})) n.push('最小箍筋／構造控制'); return n.join('、'); })(contStirrups.rows)"></td></tr>
+          <td class="mut" x-text="(function(rs){ var m=rs.filter(function(r){return r.x>=z[0]-1e-6&&r.x<=z[1]+1e-6}); var n=[]; if(m.some(function(r){return r.halved})) n.push('V_s 大 → 上限減半'); if(m.some(function(r){return !r.crush_ok})) n.push('超腹板壓碎上限'); if(m.some(function(r){return r.governs==='Vci'})) n.push('含 V_ci 控制斷面'); if(m.length&&m.every(function(r){return r.Av_s_req<=0})) n.push('最小箍筋／構造控制'); return n.join('、'); })(contStirrups.rows)"></td></tr>
       </template></tbody></table></div>
     <div class="hint" x-show="contStirrups" x-cloak :style="contStirrups&&!contStirrups.nowOk?'color:var(--ng)':''"
       x-text="contStirrups?('全長 '+contStirrups.rows.length+' 斷面；最不利 x = '+fmt(contStirrups.worst.x,2)+' m（需 A_v/s '+fmt(contStirrups.worst.Av_s_req,2)+' → @'+contStirrups.worst.s_pick+'）。⑤ 現配 @'+sv+' '+(contStirrups.nowOk?'全長皆滿足。':'未能全長滿足 → 依上表分區加密。')):''"></div>
-    <div class="cite">剪力由引擎 <code>BC.taiwanContShearAt</code>（解析影響線；斷面處剪力影響線跳 1、左右側分開）：DL＋HS20-44 卡車雙向掃描（中後軸距 4.25～9.15 m）與車道載重（集中 116 kN）取大 ×(1+I)× 車道數 × 折減，衝擊長度取<b>該點至所屬跨較遠支點</b>（§3.13）。次剪力 V₂＝dM₂/dx（力法 M₂ 的支承彎矩梯度，載重因數 1.0），依 <b>V<sub>u</sub>＝max(|V<sub>載重</sub>|, |V<sub>載重</sub>+V₂|)</b>——有利時不折減（算例_端跨 propped cantilever）。d<sub>v</sub>＝max(0.9d<sub>p</sub>, 0.72h)，中墩側 d<sub>p</sub> 自底緣量至合力 CGS、端支承側自頂緣量起。V<sub>p</sub>＝Σ P·de/dx（含頂板腱；變斷面時用 e−Δȳ），僅與 V<sub>u</sub> 反向時有利（BC.shearWebAt）。主拉應力 σ₁ 與 φV<sub>n</sub>＝φ(V<sub>cw</sub>+A<sub>v</sub>/s·f<sub>y</sub>·d<sub>v</sub>) 同 ⑤ D1 公式；變斷面時 f<sub>pc</sub> 用該處斷面積。<b>全長掃描</b>（BC.contShearDesignScan）每 1 m 取樣並加頂板腱錨碇前後（V<sub>p</sub> 驟變）、變斷面分界；各斷面允許間距＝min(強度需求 A<sub>v</sub>÷需 A<sub>v</sub>/s、最小箍筋、§8.20.3 上限：V<sub>s</sub>≤0.33√f′c·b·d<sub>v</sub> 時 min(0.75h, 600)，否則 min(0.375h, 300)；V<sub>s</sub>＞0.66√f′c·b·d<sub>v</sub> 為斷面不足），取標準間距；相鄰取樣點間取較密者，支承面至 d<sub>v</sub> 斷面沿用 d<sub>v</sub> 斷面間距。</div>
+    <div class="cite">剪力由引擎 <code>BC.taiwanContShearAt</code>（解析影響線；斷面處剪力影響線跳 1、左右側分開）：DL＋HS20-44 卡車雙向掃描（中後軸距 4.25～9.15 m）與車道載重（集中 116 kN）取大 ×(1+I)× 車道數 × 折減，衝擊長度取<b>該點至所屬跨較遠支點</b>（§3.13）。次剪力 V₂＝dM₂/dx（力法 M₂ 的支承彎矩梯度，載重因數 1.0），依 <b>V<sub>u</sub>＝max(|V<sub>載重</sub>|, |V<sub>載重</sub>+V₂|)</b>——有利時不折減（算例_端跨 propped cantilever）。設計剪力用<b>臺灣強度組合 I：1.3[D＋1.67(L+I)]</b>（表 3.3；抗彎仍用 AASHTO 因數）。d＝max(d<sub>p</sub>, 0.8h)，負彎矩區 d<sub>p</sub> 自底緣量至合力 CGS、正彎矩區自頂緣量起。V<sub>p</sub>＝Σ P·de/dx（含頂板腱；變斷面時用 e−Δȳ），與 V<sub>u</sub> 反向時取負值。<b>V<sub>c</sub>＝min(V<sub>ci</sub>, V<sub>cw</sub>)</b>（109.01 §8.20.2，BC.shearSectionTW）：V<sub>cw</sub>＝(0.93√f′c＋0.3f<sub>pc</sub>)b′d＋V<sub>p</sub>；V<sub>ci</sub>＝0.16√f′c·b′d＋V<sub>d</sub>＋V<sub>i</sub>M<sub>cr</sub>/M<sub>max</sub> ≥ 0.45√f′c·b′d，M<sub>cr</sub>＝(I/Y<sub>t</sub>)(1.6√f′c＋f<sub>pe</sub>−f<sub>d</sub>)，正、負彎矩兩側各算取小，f<sub>pe</sub> 含次彎矩 M₂（因數 1.0），V<sub>i</sub> 用產生最大彎矩的同一載重位置；軸重恰在斷面上時，斷面左、右兩側都算，取 V<sub>ci</sub> 較小者（√f′c 係數為 kgf/cm² 制，程式換算）。φV<sub>n</sub>＝0.90(V<sub>c</sub>＋A<sub>v</sub>/s·f<sub>y</sub>·d)。σ₁ 為 AASHTO 5.8.5（Service III、扣 V<sub>p</sub>、限 0.289√f′c MPa）<b>僅供參考，臺灣第 8 章無主拉容許值</b>。不適用先拉傳遞長度內與輕質混凝土。<b>全長掃描</b>（BC.contShearDesignScan）自 h/2 起每 1 m 取樣並加頂板腱錨碇前後（V<sub>p</sub> 驟變）、變斷面分界；各斷面允許間距＝min(強度需求 A<sub>v</sub>÷需 A<sub>v</sub>/s、最小箍筋、§8.20.3 上限：V<sub>s</sub>≤0.33√f′c·b·d 時 min(0.75h, 600)，否則 min(0.375h, 300)；V<sub>s</sub>＞0.66√f′c·b·d 為斷面不足），取標準間距；相鄰取樣點間取較密者，支承面至 h/2 斷面沿用 h/2 斷面間距。</div>
   </div>
   <div class="card"><h2>中墩負彎矩控制斷面 <span class="gold" style="background:#fef2f2;color:#dc2626">★ 簡支不會出現</span></h2>
     <table><thead><tr><th>項目</th><th>計算值</th><th>說明</th><th style="text-align:center">判定</th></tr></thead>
@@ -1856,8 +1857,10 @@ var DET={
   'C1 服務性 底緣 σ_b':{tex:'\\sigma_b = -\\dfrac{P_e}{A} - \\dfrac{P_e\\,e}{S_b} + \\dfrac{M}{S_b} \\;\\le\\; 0',cite:'台灣公路橋梁設計規範 C1・完全預壓（底緣零拉）'},
   'C1 服務性 頂緣 σ_t':{tex:'\\sigma_t = -\\dfrac{P_e}{A} + \\dfrac{P_e\\,e}{S_t} - \\dfrac{M}{S_t} \\;\\ge\\; -0.6\\,f\'_c',cite:'AASHTO 5.9.2.3.2a・使用階段壓應力 0.6f\'c'},
   'M1 極限彎曲 φMn':{tex:'\\phi M_n = \\phi\\,A_{ps}f_{ps}\\left(d_p-\\dfrac{a}{2}\\right) \\;\\ge\\; M_u',cite:'AASHTO 5.6.3・下限 M_cr（0.97√f\'c[MPa]）'},
-  'D1 主拉應力 σ1':{tex:'\\sigma_1 = -\\dfrac{f_{pc}}{2}+\\sqrt{\\left(\\dfrac{f_{pc}}{2}\\right)^2+\\tau^2} \\;\\le\\; 0.3\\sqrt{f\'_c}',cite:'台灣・主拉 0.3√f\'c(kgf/cm²)=0.094√f\'c(MPa)'},
-  'D1 設計抗剪 φVn':{tex:'\\phi V_n = \\phi\\,(V_{cw}+V_s) \\;\\ge\\; V_u',cite:'AASHTO 5.7.3・V_cw 含鋼腱垂直分量 V_p'},
+  'D1 混凝土抗剪 Vc':{tex:'V_c=\\min(V_{ci},V_{cw}),\\; V_{cw}=(0.93\\sqrt{f\'_c}+0.3f_{pc})b\'d+V_p,\\; V_{ci}=0.16\\sqrt{f\'_c}b\'d+V_d+\\dfrac{V_iM_{cr}}{M_{max}}\\ge 0.45\\sqrt{f\'_c}b\'d',cite:'公路橋梁設計規範 109.01 §8.20.2（式 8-27～8-29，√f\'c 係數為 kgf/cm² 制，程式換算成 MPa）'},
+  'D1 設計抗剪 φVn':{tex:'\\phi V_n = 0.90\\,(V_c+V_s) \\;\\ge\\; V_u = 1.3\\,[D+1.67(L+I)]',cite:'109.01 §8.20.1（式 8-26）・§8.14 φ＝0.90・表 3.3 強度組合 I'},
+  'D1 全長抗剪（每 1 m）':{tex:'\\dfrac{A_v}{s}\\ge\\dfrac{V_u/\\phi-\\min(V_{ci},V_{cw})}{f_{sy}d}',cite:'109.01 §8.20：跨中區常由 V_ci 控制，只看近支承斷面不夠；間距同時受最小箍筋與 §8.20.3 上限限制'},
+  'D1 主拉應力 σ1（參考）':{tex:'\\sigma_1 = -\\dfrac{f_{pc}}{2}+\\sqrt{\\left(\\dfrac{f_{pc}}{2}\\right)^2+\\tau^2} \\;\\le\\; 0.289\\sqrt{f\'_c}',cite:'AASHTO 5.8.5（Service III、τ 已扣 V_p），參考；臺灣第 8 章無主拉應力容許值'},
   'D1 最小箍筋':{tex:'\\dfrac{A_v}{s} \\;\\ge\\; \\dfrac{0.345\\,b\'}{f_{sy}}',cite:'台灣 §8.20.3 3.（式 8-31，原文 kgf 制 3.5b′s/fsy）；台灣無 √f\'c 項，AASHTO 5.8.2.5 之 0.083√f\'c·b_v/f_y 僅並列參考'},
   'C2/C3 活載撓度 δ_LL':{tex:'\\delta_{LL} \\;\\le\\; \\dfrac{L}{800}',cite:'台灣公路橋梁設計規範 §8.11・活載撓度'},
   'D2 扭力 Tcr':{tex:'T_u \\;\\le\\; \\tfrac{1}{4}\\,T_{cr} \\;\\Rightarrow\\; 可免顯式扭設計',cite:'AASHTO 5.7.2.1・扭力門檻'},
@@ -1868,7 +1871,7 @@ var DET={
   'P1 疲勞 鋼腱Δσ_ps':{tex:'\\Delta\\sigma_{ps} \\le 125\\text{ MPa},\\quad \\sigma_{c,\\max} \\le 0.4\\,f\'_c',cite:'AASHTO 5.5.3・Fatigue I（γ=1.75）'},
   '連續梁 次彎矩 M₂（力法）':{tex:'\\int (M_1+M_2)\\,\\dfrac{m_i}{EI}\\,dx = 0,\\quad M_1=-P\\,(e-\\Delta\\bar y)',cite:'G1 §五（次彎矩）・AASHTO 3.4.1 γ_P＝1.0（次效應）・算例_連續梁次彎矩'},
   '連續梁 活載包絡 HS20-44':{tex:'M_{LL+IM} = \\max(M_{truck},\\,M_{lane})\\,(1+I)\\,n\\,m',cite:'台灣公路橋梁設計規範 §3.6（中後軸距 4.25～9.15 m）・§3.8 車道集中載重 80／116 kN・§3.9 連續梁負彎矩另加一集中載重・§3.13 衝擊長度'},
-  '連續梁 剪力 D1':{tex:'V_u = \\max(|V_{載重}|,\\,|V_{載重}+V_2|),\\; V_2 = dM_2/dx',cite:'D1 台灣主拉 0.3√f′c(kgf/cm²)・φV_n＝φ(V_cw+A_v f_y d_v/s)・算例_端跨propped cantilever次彎矩力法'},
+  '連續梁 剪力 D1':{tex:'V_u = \\max(|V_{載重}|,\\,|V_{載重}+V_2|),\\; V_2 = dM_2/dx',cite:'109.01 §8.20・φV_n＝0.90(min(V_ci,V_cw)+A_v f_y d/s)・V_u＝1.3[D+1.67(L+I)]・算例_端跨propped cantilever次彎矩力法'},
   '連續梁 頂板腱構造（雙系統）':{tex:'\\bar y_b-(h-c-\\tfrac{OD}{2}) \\le e \\le \\bar y_b-(h-t_{top}+c+\\tfrac{OD}{2})',cite:'B3 §4-1／G1 §7.1（保護層、淨間距）・算例_連續梁次彎矩 §2.4'},
   'T1 溫度 負梯度底Service':{tex:'\\sigma_{\\text{base}} + 0.5\\,\\sigma_{TG}^{-} \\;\\le\\; 0',cite:'AASHTO 5.4.2 / T1・溫度梯度自平衡應力'}
 };
@@ -2047,14 +2050,14 @@ function elevSVG(d,sec,o){
     if(band) g+='<text x="'+(x0+W)+'" y="'+(yB+12)+'" font-size="8.5" fill="#dc2626" text-anchor="end">虛線＝腱束上下緣（含管壁）</text>';
     return g;
   }
-  // 單跨標註：跨中 e、L/4 處 0.75e、d_v 臨界斷面斜率（＝引擎 Vp 所用）
-  var xm=X(d.L/2), xq=X(d.L/4), xd=X(o.dv/1000);
+  // 單跨標註：跨中 e、L/4 處 0.75e、h/2 控制斷面斜率（＝引擎 Vp 所用）
+  var xm=X(d.L/2), xq=X(d.L/4), xd=X(o.xc/1000);
   g+='<line x1="'+xm+'" y1="'+yC+'" x2="'+xm+'" y2="'+Y(sec.yt+d.e)+'" stroke="#dc2626" stroke-dasharray="2 2"/>'+
      '<text x="'+(xm+5)+'" y="'+(Y(sec.yt+d.e)-4)+'" font-size="9" fill="#dc2626">e = '+fmt(d.e)+'</text>'+
      '<line x1="'+xq+'" y1="'+yC+'" x2="'+xq+'" y2="'+Y(sec.yt+0.75*d.e)+'" stroke="#dc2626" stroke-dasharray="2 2"/>'+
      '<text x="'+(xq+5)+'" y="'+(Y(sec.yt+0.75*d.e)-4)+'" font-size="9" fill="#dc2626">0.75e = '+fmt(0.75*d.e)+'</text>'+
      '<line x1="'+xd+'" y1="'+(y0-8)+'" x2="'+xd+'" y2="'+(yB+4)+'" stroke="#7c3aed" stroke-dasharray="3 2"/>'+
-     '<text x="'+(xd+3)+'" y="'+(y0-10)+'" font-size="9" fill="#7c3aed">d_v 斜率 '+o.slope.toFixed(4)+'</text>'+
+     '<text x="'+(xd+3)+'" y="'+(y0-10)+'" font-size="9" fill="#7c3aed">h/2 斜率 '+o.slope.toFixed(4)+'</text>'+
      '<text x="'+(x0+12)+'" y="'+(yB+12)+'" font-size="9" fill="#dc2626">端部 θ₀ = 4e/L = '+(4*d.e/Lm).toFixed(4)+'</text>'+
      (band?'<text x="'+(x0+W)+'" y="'+(yB+12)+'" font-size="8.5" fill="#dc2626" text-anchor="end">虛線＝腱束上下緣（含管壁）</text>':'');
   return g;
@@ -2640,7 +2643,7 @@ function calc(){
     applyTopEPier(){ var t=this.contTop; if(!t) return;
       var e=Math.min(t.chk.e_hi,Math.max(t.chk.e_lo,this.contTopEPier)); this.contTopEPier=Math.round(e===this.contTopEPier?t.chk.e_lo:e);
       this.msgIO='頂板腱墩頂偏心已套用 '+this.contTopEPier+' mm（頂板內可行範圍 '+Math.round(t.chk.e_lo)+'～'+Math.round(t.chk.e_hi)+'）'; },
-    // 連續梁剪力檢核：各支承兩側 d_v 斷面（引擎 BC.taiwanContShearAt＋BC.shearWebAt；V₂＝dM₂/dx，有利時不折減）
+    // 連續梁剪力檢核：各支承兩側 h/2 斷面（引擎 BC.taiwanContShearAt＋BC.shearSectionTW；V₂＝dM₂/dx，有利時不折減）
     get contShear(){
       var C=this.CB; if(!C||!C.m2) return null;
       // Alpine getter 不快取、表格每格都會呼叫 → 以 CB 物件＋相關參數記憶化
@@ -2654,18 +2657,14 @@ function calc(){
       for(var j=0;j<xs.length;j++){
         ['L','R'].forEach(function(side){
           if((side==='L'&&j===0)||(side==='R'&&j===xs.length-1)) return;
-          var interior=j>0&&j<xs.length-1, dv=0.72*this.h, x, q, secX, dp;
-          for(var it=0;it<3;it++){                           // d_v 依 d_p 迭代：中墩區受壓在底緣、端支承區在頂緣
-            x=side==='L'?xs[j]-dv/1000:xs[j]+dv/1000; q=C.m2.atX(x); secX=st?st.sectionAt(x):R0;
-            var yc=R0.yb-q.eEff; dp=interior?yc:this.h-yc; dv=Math.max(0.9*dp,0.72*this.h);
-          }
-          x=side==='L'?xs[j]-dv/1000:xs[j]+dv/1000; q=C.m2.atX(x); secX=st?st.sectionAt(x):R0;
-          var row=B.taiwanContShearAt(sp,x,side,wDC,this.wDW,this.lanes,0.25,400,st);
-          if(C.stg) row=B.stagedShearRow(sp,row,wDC,C.stg.lam);   // 逐跨施工：t₁／∞ 兩狀態取不利
-          var V2=B.secondaryShear(C.m2,sp,x,side), Vu=B.designShearWithV2(row.Vu_pos,row.Vu_neg,V2);
-          var sh=B.shearWebAt(q.P*1e3,secX,q.P>0?q.Pslope/q.P:0,this.fc,bw,dv,Vu/nw*1e3,nw);
-          var phiVn=B.phiVn(sh.Vcw,Avs,dv)/1e3, VuW=Math.abs(Vu)/nw;
-          out.push({name:(interior?'中墩 ':(j===0?'端支承 ':'端支承 '))+(j)+(side==='L'?' 左側':' 右側'), x:x, dv:dv, row:row, V2:V2, Vu:Vu,
+          var interior=j>0&&j<xs.length-1, x=side==='L'?xs[j]-this.h/2000:xs[j]+this.h/2000, q=C.m2.atX(x), secX=st?st.sectionAt(x):R0;
+          var row0=B.taiwanContShearAt(sp,x,side,wDC,this.wDW,this.lanes,0.25,400,st);
+          var row=C.stg?B.stagedShearRow(sp,row0,wDC,C.stg.lam):row0;   // 逐跨施工：t₁／∞ 兩狀態取不利
+          var V2=B.secondaryShear(C.m2,sp,x,side), M2=B.secondaryMomentAt(C.m2,sp,x);
+          var sh=B.shearSectionTW(q.P,q.eEff,q.P>0?q.Pslope/q.P:0,secX,row0,this.fc,bw,nw,M2,V2,null,null,R0.yb,
+                                  C.stg?B.stagedShearStates(sp,row0,wDC,C.stg.lam):null);
+          var phiVn=B.phiVn(sh.Vc,Avs,sh.d)/1e3, VuW=sh.Vu/1e3, Vu=sh.direction*VuW*nw;
+          out.push({name:(interior?'中墩 ':(j===0?'端支承 ':'端支承 '))+(j)+(side==='L'?' 左側':' 右側'), x:x, row:row, V2:V2, Vu:Vu,
             VuW:VuW, P:q.P, sh:sh, phiVn:phiVn, AvsReq:sh.Av_s_req, sMax:sh.Av_s_req>0?this.avAuto/sh.Av_s_req:Infinity,
             ok:phiVn>=VuW-1e-6&&Avs>=AvsMin});
         },this);
@@ -3059,7 +3058,7 @@ function calc(){
       lp.singlePe=single.Pe;                                  // ④ 服務性實際採用的 P_e
       lp.gap=(single.Pe-lp.Pe_min)/lp.Pe_min*100;             // 單點式相對最不利斷面高估幾 %
       lp.ctrlIsWorst=Math.abs(xc-lp.x_Pemin)<=L/40+1e-9;      // 控制斷面是否即最不利（容一個取樣間距）
-      lp.PeShear=R.PeShear; lp.xdv=R.dv/1000;                  // ⑤ 剪力實際採用
+      lp.PeShear=R.PeShear; lp.xdv=R.xc/1000;                  // ⑤ 剪力實際採用
       return lp;
     },
     // 摩擦分佈表：各位置的損失率與該處 f_pe／Pe（非摩擦損失各項不隨位置變）
@@ -3201,7 +3200,7 @@ function calc(){
       if(fb.st!=null) rows.push(['連續梁 墩頂服務性（中墩斷面・含 M₂）', 'σt '+f(fb.st,2)+'／σb '+f(fb.sb,2)+' MPa', '頂緣零拉、壓 ≥ −0.45f′c', fb.ok]);
       var cs=this.contShear;
       if(cs){ var bad=cs.rows.filter(function(r){return !r.ok}), w=cs.worst;
-        rows.push(['連續梁 剪力 φVn（支承兩側 d_v，'+cs.rows.length+' 斷面）', '最不利 '+w.name+'：φVn '+f(w.phiVn)+' kN', '≥ Vu/腹板 '+f(w.VuW)+' kN（含 V₂）', bad.length===0]); }
+        rows.push(['連續梁 剪力 φVn（支承兩側 h/2，'+cs.rows.length+' 斷面）', '最不利 '+w.name+'：φVn '+f(w.phiVn)+' kN', '≥ Vu/腹板 '+f(w.VuW)+' kN（含 V₂）', bad.length===0]); }
       var zs=this.contStirrups;
       if(zs) rows.push(['連續梁 箍筋分區（全長 '+zs.rows.length+' 斷面）', '最密 @'+(zs.worst.s_pick==null?'✗':zs.worst.s_pick)+'（x '+f(zs.worst.x,1)+' m）；現配 @'+this.sv, '§8.20.3 上限・最小箍筋・強度需求', zs.bad===0&&zs.nowOk]);
       var fits=this.DLmid.fits&&this.DLpier.fits;
@@ -3289,7 +3288,7 @@ function calc(){
     pjOwner:'', pjNo:'', pjStage:'細部設計', pjRev:'A', pjChecker:'', pjApprover:'',
     L:40, fc:40, lanes:2, wDW:20,
     topW:11000, topT:250, botW:5800, botT:200, webT:350, nWeb:2, h:2100,
-    ntd:8, strands:19, e:1109, sv:250, Vu:2069, VuAuto:true, midAnchorOn:false, midAnchors:'',   // VuAuto：⑤ Vu 由包絡自動帶入（手動 2,069 為 golden 參考值）
+    ntd:8, strands:19, e:1109, sv:250, Vu:2069, VuAuto:true, midAnchorOn:false, midAnchors:'',   // VuAuto：⑤ Vu 由載重自動帶入（h/2 斷面、臺灣組合 I）
     // 中間錨碇齒塊（blister）：尺寸與錨板；blTieDeduct＝Tie-back 是否扣既有預壓（補強既有橋時應關閉）
     blLb:400, blWb:300, blDb:250, blAp:200, blFci:35, blAlpha:5, blTieDeduct:false, blStmTheta:45, blStmNode:'CCC', pcType:'rebar', pcLdsh:900, pcProj:250, pcBar:387, pcLd:1200, pcDev:1500, ncBar:387, ncDb:22.2, ncEmbed:3000, ncDeck:true, msOn:false, msDays:120, cantOn:false, cantFrac:0.5, cantFT:800, cantOver:0.5,
     // 施工階段體系轉換：stgPhiInf/stgPhiT1＝φ(∞,t₀)／連續時已發生的 φ(t₁,t₀)；Δφ＝兩者之差
@@ -3409,16 +3408,15 @@ function calc(){
         var x=p.x, mm=x*(L-x)/2, vv=L/2-x, Mll=p.M*fac, Vlp=p.Vp*fac, Vln=p.Vn*fac;
         return {x:x, Mdl:(wc+ww)*mm, Ms:(wc+ww)*mm+Mll, Mu:1.25*wc*mm+1.5*ww*mm+1.75*Mll,
                 Vdl:(wc+ww)*vv, VsP:(wc+ww)*vv+Vlp, VsN:(wc+ww)*vv+Vln,
-                VuP:B.factored(wc*vv,ww*vv,Vlp,true), VuN:B.factored(wc*vv,ww*vv,Vln,false)};   // 恆載有利取 γ_min
+                VuP:B.factoredTW((wc+ww)*vv,Vlp), VuN:B.factoredTW((wc+ww)*vv,Vln)};   // 抗剪用臺灣組合 I（β_D＝1.0）
       });
       var pk=function(k){ return rows.reduce(function(a,r){return r[k]>a[k]?r:a}); };
       var pMu=pk('Mu'), pMs=pk('Ms');
       var envM=Math.max.apply(null,ldCache.pts.map(function(p){return p.M}))*(1+IM);
       var envV=ldCache.pts[0].Vp*(1+IM), engV=B.taiwanPerLaneShear(L);
       var MuEng=1.25*R.Mdc+1.5*R.Mdw+1.75*R.Mll;
-      // Vu(d_v)/腹板：供 ⑤ 參考（⑤ 仍用輸入值）
-      var xv=R.dv/1000, vv=L/2-xv, pv=ldCache.pts[Math.min(100,Math.round(xv/L*100))];
-      var VuDv=(1.25*wc*vv+1.5*ww*vv+1.75*pv.Vp*fac)/this.nWeb;
+      // h/2 控制斷面（每腹板 Vu 直接用 ⑤ 的引擎實算值，避免兩個數字不一致）
+      var xv=R.xc/1000, VuH2=R.VuAutoW;
       // BMD：正彎矩畫在受拉側（軸下）
       var x0=50, W=560, Xs=function(r){return x0+r.x/L*W};
       var ms=150/Math.max(pMu.Mu,1), My=function(k){return function(r){return 34+r[k]*ms}};
@@ -3438,7 +3436,7 @@ function calc(){
         polyline(rows,Xs,Vy('Vdl'),'stroke="#64748b" stroke-dasharray="4 3"')+
         polyline(rows,Xs,Vy('VsP'),'stroke="#1d4ed8" stroke-width="1.3"')+polyline(rows,Xs,Vy('VsN'),'stroke="#1d4ed8" stroke-width="1.3"')+
         polyline(rows,Xs,Vy('VuP'),'stroke="#dc2626" stroke-width="1.5"')+polyline(rows,Xs,Vy('VuN'),'stroke="#dc2626" stroke-width="1.5"')+
-        '<line x1="'+xdL+'" y1="18" x2="'+xdL+'" y2="206" stroke="#7c3aed" stroke-dasharray="3 2"/><text x="'+(xdL+3)+'" y="202" font-size="9" fill="#7c3aed">d_v = '+fmt(xv,2)+' m</text>'+
+        '<line x1="'+xdL+'" y1="18" x2="'+xdL+'" y2="206" stroke="#7c3aed" stroke-dasharray="3 2"/><text x="'+(xdL+3)+'" y="202" font-size="9" fill="#7c3aed">h/2 = '+fmt(xv,2)+' m</text>'+
         '<line x1="'+xdR+'" y1="18" x2="'+xdR+'" y2="206" stroke="#7c3aed" stroke-dasharray="3 2"/>'+
         '<text x="'+(x0+4)+'" y="'+(Vy('VuP')(rows[0])-4)+'" font-size="10" fill="#dc2626">Vu '+fmt(rows[0].VuP)+'</text>'+
         '<text x="'+(x0+W-4)+'" y="'+(Vy('VuN')(rows[100])+13)+'" font-size="10" fill="#dc2626" text-anchor="end">'+fmt(rows[100].VuN)+'</text>';
@@ -3447,7 +3445,7 @@ function calc(){
       sfd+=ticks.replace(/%Y1/g,'108').replace(/%Y2/g,'116').replace(/%YT/g,'222');
       return {pMu:pMu, pMs:pMs, MuEng:MuEng, envM:envM, engM:R.perLane, mOk:Math.abs(envM/R.perLane-1)<0.005,
               envV:envV, engV:engV, vOk:Math.abs(envV/engV-1)<0.005, vCtrl:ldCache.pts[0].Vctrl,
-              VuDv:VuDv, V0u:rows[0].VuP, bmd:bmd, sfd:sfd};
+              VuH2:VuH2, V0u:rows[0].VuP, bmd:bmd, sfd:sfd};
     },
     get R(){
       var B=window.BC;
@@ -3486,14 +3484,14 @@ function calc(){
       // 維持幾何 e 的：剪力 Vp（用線形斜率）、撓度 w_eq（用曲率）——那兩者與合力位置無關
       var serv=B.stresses(loss.Pe,sec,eUse,comb.Service_I);
       var peMin=B.PeMinZeroTension(sec,eUse,comb.Service_I);
-      var dp=sec.yt+eUse, dv=Math.max(0.9*dp,0.72*this.h), bwEff=this.webT-100;
+      var dp=sec.yt+eUse, dv=Math.max(0.9*dp,0.72*this.h), xc=this.h/2, bwEff=this.webT-100;   // dv 只供箍筋疲勞；抗剪控制斷面 xc＝h/2
       var flex=B.flexuralStrength(ten,sec,this.fc,this.topW,this.topT,dp,comb.Strength_I,loss.Pe,eUse);
-      // ⑤ 設計剪力：預設由引擎於 d_v 斷面實算（DL 解析＋HS20-44，衝擊長度＝至較遠支點）；可切換手動
-      var vk='V|'+[this.L,dv,wsw,this.wDW,this.lanes].join('|');
-      var VuRow=memoFn[vk]||(memoFn[vk]=B.taiwanContShearAt([this.L],dv/1000,'R',wsw,this.wDW,this.lanes)), VuAutoW=VuRow.Vu_pos/this.nWeb;
+      // ⑤ 設計剪力：預設由引擎於 h/2 斷面實算（1.3[D+1.67(L+I)]，衝擊長度＝至較遠支點）；可切換手動
+      var vk='V|'+[this.L,xc,wsw,this.wDW,this.lanes].join('|');
+      var VuRow=memoFn[vk]||(memoFn[vk]=B.taiwanContShearAt([this.L],xc/1000,'R',wsw,this.wDW,this.lanes)), VuAutoW=VuRow.Vu_pos/this.nWeb;
       var VuUse=this.VuAuto?VuAutoW:this.Vu;
-      // 沿長度 P(x)（單跨）：⑤ 的 V_p 與 f_pc 取 d_v 斷面的 P(x)，不再以跨中單點 P_e 代表。
-      // 交錯端張拉時端部半數腱由遠端拉來（摩擦近全長），d_v 處 P 比跨中低約 8%——單點式偏不保守。
+      // 沿長度 P(x)（單跨）：⑤ 的 V_p 與 f_pc 取該斷面的 P(x)，不再以跨中單點 P_e 代表。
+      // 交錯端張拉時端部半數腱由遠端拉來（摩擦近全長），近支承 P 比跨中低約 8%——單點式偏不保守。
       // 連續梁（contLine）的剪力走 ⑦ 的逐點掃描，不在此處。
       var lpR=null, PeShear=loss.Pe;
       if(!this.contLine){
@@ -3504,10 +3502,18 @@ function calc(){
               sec,this.L,B.parabolicE(this.e,0,this.L),B.udlMoment(wsw,this.L),fgR.segs,
               {M_SDL_fn:B.udlMoment(this.wDW,this.L),mu:this.fricMu,K:this.fricK,jack:this.jackEnd,
                slip:this.anchorSlip,anchors:ancR,n:40}));
-        PeShear=lpR.at(dv/1000).Pe;
+        PeShear=lpR.at(xc/1000).Pe;
       }
-      var sh=B.shearWeb(PeShear,sec,this.e,this.fc,bwEff,dv,VuUse*1e3,dv,this.L*1000,this.nWeb);
-      var phiVn=B.phiVn(sh.Vcw,this.avAuto/this.sv,dv), AvsMin=B.AvSminTW(this.fc,bwEff), AvsMinA=B.AvSminAASHTO(this.fc,bwEff);
+      var sh=B.shearWeb(PeShear,sec,this.e,this.fc,bwEff,VuRow,this.L*1000,this.nWeb);
+      // 全長掃描（單跨）：跨中區常由 V_ci 控制，只看 h/2 斷面不夠
+      var shScan=null;
+      if(!this.contLine){
+        var skS='SS|'+[lpk,this.fc,bwEff,this.nWeb,this.lanes,this.avAuto].join('|'), eS=this.e, LS=this.L;
+        shScan=memoFn[skS]||(memoFn[skS]=B.contShearDesignScan([LS],function(x){ var P=lpR.at(x).Pe/1e3;
+            return [P,4*eS*x*(LS-x)/(LS*LS),P*(4*eS/1000/LS)*(1-2*x/LS)]; },{X:[0,0]},wsw,this.wDW,this.lanes,this.h,sec.yb,this.fc,bwEff,
+            Math.max(1,this.nWeb|0),this.avAuto,1.0,[],null,sec));
+      }
+      var phiVn=B.phiVn(sh.Vc,this.avAuto/this.sv,sh.d), AvsMin=B.AvSminTW(this.fc,bwEff), AvsMinA=B.AvSminAASHTO(this.fc,bwEff);
       var compAllow=-0.60*this.fc;
       var df=B.deflection(this.L*1000,29700,sec,wsw+this.wDW,loss.Pe,this.e,perLane*0.01);
       var f=function(n,d){return (+n.toFixed(d==null?0:d)).toLocaleString('en-US')};
@@ -3516,12 +3522,16 @@ function calc(){
         ['C1 服務性 底緣 σ_b',f(serv.sb,2)+' MPa',' ≤ 0（台灣零拉）',serv.sb<=0,'④'],
         ['C1 服務性 頂緣 σ_t',f(serv.st,2)+' MPa',' ≥ '+f(compAllow,1)+'（−0.6f\'c）',serv.st>=compAllow,'④'],
         ['M1 極限彎曲 φMn','φMn '+f(flex.phiMn)+' kN·m（CR '+f(flex.CR,2)+'）','≥ Mu '+f(comb.Strength_I)+' 且 ≥下限 '+f(flex.lower),flex.ok,'④'],
-        ['D1 主拉應力 σ1',f(sh.sigma1,2)+' MPa',' ≤ '+f(sh.sigma1_limit,2)+'（近支承超→箍筋）',sh.sigma1_ok,'⑤'],
-        ['D1 設計抗剪 φVn','φVn '+f(phiVn/1e3)+' kN（Av/s '+(this.avAuto/this.sv).toFixed(2)+'）','≥ Vu '+f(VuUse)+' kN'+(this.VuAuto?'（包絡）':'（手動）'),phiVn>=VuUse*1e3,'⑤'],
+        ['D1 混凝土抗剪 Vc','V_ci '+(isFinite(sh.Vci)?f(sh.Vci/1e3):'—')+'・V_cw '+f(sh.Vcw/1e3)+' kN','h/2 斷面由 '+(sh.governs==='Vci'?'V_ci':'V_cw')+' 控制（每腹板）',null,'⑤'],
+        ['D1 設計抗剪 φVn','φVn '+f(phiVn/1e3)+' kN（Av/s '+(this.avAuto/this.sv).toFixed(2)+'）','≥ Vu '+f(VuUse)+' kN'+(this.VuAuto?'（h/2 斷面）':'（手動）'),phiVn>=VuUse*1e3,'⑤'],
+        ['D1 主拉應力 σ1（參考）',f(sh.sigma1,2)+' MPa',' ≤ '+f(sh.sigma1_limit,2)+(sh.sigma1_ok?' ✓':' 超限')+'（AASHTO 5.8.5，參考）',null,'⑤'],
         ['D1 最小箍筋','Av/s '+(this.avAuto/this.sv).toFixed(2)+' mm²/mm','≥ '+AvsMin.toFixed(2)+'（台灣 §8.20.3 明文 0.345b′/fsy；AASHTO 5.8.2.5 參考 '+AvsMinA.toFixed(2)+'）',(this.avAuto/this.sv)>=AvsMin,'⑤'],
         ['C2/C3 活載撓度 δ_LL',f(df.d_LL,1)+' mm','≤ L/800 = '+f(this.L*1000/800)+' mm',df.d_LL_ok,'⑤'],
         ['C2/C3 建議預拱',f(df.camber)+' mm（LBR '+f(df.LBR*100,1)+'%）','—',null,'⑤']
       ];
+      if(shScan){ var wS=shScan.rows.reduce(function(a,b){return b.Av_s_req>a.Av_s_req?b:a}), svS=this.sv, nCi=shScan.rows.filter(function(r){return r.governs==='Vci'}).length;
+        rows.splice(rows.findIndex(function(r){return r[0]==='D1 最小箍筋'}),0,['D1 全長抗剪（每 1 m）','最不利 x '+f(wS.x,1)+' m：需 Av/s '+f(wS.Av_s_req,2)+'（'+(wS.governs==='Vci'?'V_ci':'V_cw')+' 控制）',
+          '現配 @'+svS+'；'+shScan.rows.length+' 斷面中 '+nCi+' 個由 V_ci 控制',shScan.rows.every(function(r){return r.crush_ok&&svS<=r.s_allow+1e-9}),'⑤']); }
       var Acp=this.topW*this.h, pc=2*(this.topW+this.h);
       var tor=B.torsionCheck(loss.Pe,sec,this.fc,Acp,pc,this.Tu);
       var d3=B.slabFlexure(150.3,2534,200,this.fc,420);
@@ -3570,7 +3580,7 @@ function calc(){
       var svgDet=ductDetailSVG(dd,sec,layE,this.ductOD,this.ductCover,eCtl);
       var svgDetPier=this.contLine?ductDetailSVG(dd,sec,layE,this.ductOD,this.ductCover,this.contEPier):null;
       var svgElevCut=elevSVG(dd,sec,{mode:'cut',cont:contLine,band:bandE}),
-          svgElev=elevSVG(dd,sec,{mode:'tendon',dv:dv,slope:sh.slope,cont:contLine,band:bandE});
+          svgElev=elevSVG(dd,sec,{mode:'tendon',xc:xc,slope:sh.slope,cont:contLine,band:bandE});
       var cgsBot=sec.yb-eCtl;                            // 連續梁模式取跨中 e_mid（墩頂另由 ⑦／③ 檢核表看）
       var sH=110, sox=34, soy=14, zx=sox+72, pps=6, ptx=zx+serv.st*pps, pbx=zx+serv.sb*pps;
       var svgStr='<line x1="'+sox+'" y1="'+soy+'" x2="'+sox+'" y2="'+(soy+sH)+'" stroke="#999"/><text x="'+(sox-3)+'" y="'+(soy+4)+'" font-size="7" fill="#999" text-anchor="end">頂</text><text x="'+(sox-3)+'" y="'+(soy+sH)+'" font-size="7" fill="#999" text-anchor="end">底</text>'+
@@ -3590,7 +3600,7 @@ function calc(){
               rows:rows,npass:np,ntot:nt,matchGolden:mg,cont:cont,VuRow:VuRow,VuAutoW:VuAutoW,VuUse:VuUse,lp:lpR,PeShear:PeShear,
               svgSec:svgSec,svgStr:svgStr,svgMohr:svgMohr,
               svgSecEnd:svgSecEnd,svgSecPier:svgSecPier,svgDet:svgDet,svgDetPier:svgDetPier,svgElevCut:svgElevCut,svgElev:svgElev,lay:layE,
-              dv:dv,shSlope:sh.slope,weq:df.w_eq,cgsBot:cgsBot,
+              dv:dv,xc:xc,shSlope:sh.slope,weq:df.w_eq,cgsBot:cgsBot,
               eUse:eUse,eGeom:eGeom,de:tfR.de,xEff:tfR.x_eff,tf:tfR,ten:ten};
     }
   };

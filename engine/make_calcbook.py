@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bridgecalc import (taiwan_cont_shear_at,Section, Tendon, compute_losses, combinations,
                         lane_live_load, stresses, Pe_min_zero_tension,
-                        shear_web, phiVn, flexural_strength, deflection_analysis,
+                        shear_web, phiVn, cont_shear_design_scan, sqrt_fc_TW, flexural_strength, deflection_analysis,
                         taiwan_per_lane_moment, taiwan_per_lane_shear,
                         taiwan_truck_moment, taiwan_lane_moment, taiwan_impact,
                         hl93_per_lane_moment, fatigue_check, stirrup_fatigue,
@@ -38,10 +38,16 @@ L = compute_losses(ten, sec, M_DC, M_DW)
 c = combinations(M_DC, M_DW, M_LL)
 st, sb = stresses(L.Pe, sec, ten.e, c["Service_I"])
 pem = Pe_min_zero_tension(sec, ten.e, c["Service_I"])
-# d_v 斷面設計剪力：引擎實算（DL 解析＋HS20-44 取大、衝擊長度＝至較遠支點）÷2 腹板 ≈ 2,298
-# （原為「按 HS20/HL-93 縮放 ≈ 2,069」；算例_腹板抗剪的 2,329 係等值均布活載 42.5 kN/m＋SDL 因數 1.25 之近似）
-Vu_HS20 = taiwan_cont_shear_at([40], 1.692, "R", sec.A / 1e6 * 24.5, 20, 2).Vu_pos / 2
-sh = shear_web(L.Pe, sec, ten.e, 40, 250, 1692, Vu_HS20 * 1e3, 1692, 40000)
+# h/2 斷面設計剪力（公路橋梁設計規範 109.01 §8.20.1）：強度組合 I＝1.3[D＋1.67(L+I)]，引擎實算
+W_DC = sec.A / 1e6 * 24.5
+VROW = taiwan_cont_shear_at([40], 1.05, "R", W_DC, 20, 2)
+sh = shear_web(L.Pe, sec, ten.e, 40, 250, VROW, 40000)
+# 全長掃描：跨中區常由 V_ci 控制，只看 h/2 斷面不夠
+class _NoM2: X = {1: 0.0, 0: 0.0}
+VSCAN, VZONES = cont_shear_design_scan(
+    [40], lambda x: (L.Pe / 1e3, 4 * ten.e * x * (40 - x) / 1600, L.Pe / 1e3 * (4 * ten.e / 1000 / 40) * (1 - x / 20)),
+    _NoM2, W_DC, 20, 2, 2100, sec.yb, 40, 250, 2, 397.4, step=1.0, sec=sec)
+VMAX = max(VSCAN, key=lambda r: r.Av_s_req)
 fx = flexural_strength(ten, sec, 40, 8000, 250, 1880, c["Strength_I"], L.Pe, ten.e)
 df = deflection_analysis(40000, 29700, sec, 144, L.Pe, ten.e,
                          56.7 * taiwan_per_lane_moment(40) / hl93_per_lane_moment(40))
@@ -146,17 +152,27 @@ r_pem = row("最小預力反解（驗算變設計）", r"P_{e,min}=\frac{M A}{S_
             f"現 P_e={L.Pe/1e3:,.0f} ≥", L.Pe >= pem, "C1")
 sections.append(("四、服務性應力（C1）", r_sb + r_st + r_pem))
 
-r_s1 = row("主拉應力（莫耳圓）", r"\sigma_1=-\frac{f_{pc}}{2}+\sqrt{(f_{pc}/2)^2+\tau^2}",
-           "-2.34+5.42", f"{sh.sigma1:.2f}{MPa}",
-           f"≤ {sh.sigma1_limit:.3f}（台灣，近支承常超→箍筋）", sh.sigma1_ok, "D1")
-phivn = phiVn(sh.Vcw, 397.4 / 250, 1692)
-r_vn = row("設計抗剪（D16@250 雙腳箍）", r"\phi V_n=\phi(V_{cw}+V_s)",
-           "0.85(2{,}050+1{,}129)", f"{phivn/1e3:,.0f}{kN}", "≥ V_u=2,069 kN", phivn >= 2069e3, "D1")
-sec5 = f"""{r_s1}
+_sf = sqrt_fc_TW(1, 40)                                  # √f'c 係數為 kgf/cm² 制，換算後以 MPa 代入
+r_vcw = row("腹剪強度（每腹板）", r"V_{cw}=(0.93\sqrt{f'_c}+0.3f_{pc})\,b'd+V_p",
+            f"({0.93*_sf:.2f}+0.3\\times{sh.fpc:.2f})\\times250\\times{sh.d:,.0f}/1000+{sh.Vp/1e3:,.0f}", f"{sh.Vcw/1e3:,.0f}{kN}",
+            "—（與 V_ci 取小）", True, "§8.20.2 式 8-29")
+r_vci = row("撓剪強度（每腹板）", r"V_{ci}=0.16\sqrt{f'_c}\,b'd+V_d+\frac{V_iM_{cr}}{M_{max}}\ge0.45\sqrt{f'_c}\,b'd",
+            f"M_{{cr}}={sh.Mcr/1e6:,.0f},\\ M_{{max}}={sh.Mmax/1e6:,.0f}", f"{sh.Vci/1e3:,.0f}{kN}",
+            "—（與 V_cw 取小）", True, "§8.20.2 式 8-27、8-28")
+phivn = phiVn(sh.Vc, 397.4 / 250, sh.d)
+v_ok = phivn >= sh.Vu
+r_vn = row("設計抗剪（D16@250 雙腳箍，h/2 斷面）", r"\phi V_n=0.90\,(V_c+V_s),\quad V_c=\min(V_{ci},V_{cw})",
+           f"0.90({sh.Vc/1e3:,.0f}+{397.4/250*420*sh.d/1e3:,.0f})", f"{phivn/1e3:,.0f}{kN}",
+           f"≥ V_u={sh.Vu/1e3:,.0f} kN（1.3[D+1.67(L+I)]）", v_ok, "§8.20.1、表 3.3")
+scan_ok = all(r.crush_ok and r.s_allow is not None and r.s_allow >= 250 for r in VSCAN)
+sec5 = f"""<p>控制斷面取距支承 h/2＝1.05 m；d＝max(d<sub>p</sub>, 0.8h)＝{sh.d:,.0f} mm。</p>
 <table class="props">
-<tr><td>軸壓 f<sub>pc</sub></td><td>{sh.fpc:.2f} MPa</td><td>鋼腱 V<sub>p</sub></td><td>{sh.Vp/1e3:,.0f} kN（佔 V<sub>u</sub> {sh.Vp/(Vu_HS20*1e3)*100:.0f}%）</td></tr>
-<tr><td>V<sub>cw</sub>（含 V<sub>p</sub>）</td><td>{sh.Vcw/1e3:,.0f} kN</td><td>所需 V<sub>s</sub></td><td>{sh.Vs_req/1e3:.0f} kN</td></tr>
-</table>{r_vn}"""
+<tr><td>軸壓 f<sub>pc</sub></td><td>{sh.fpc:.2f} MPa</td><td>鋼腱 V<sub>p</sub></td><td>{sh.Vp/1e3:,.0f} kN（佔 V<sub>u</sub> {sh.Vp/sh.Vu*100:.0f}%）</td></tr>
+<tr><td>控制</td><td>{"V_ci" if sh.governs == "Vci" else "V_cw"}</td><td>所需 V<sub>s</sub></td><td>{sh.Vs_req/1e3:.0f} kN</td></tr>
+</table>{r_vcw}{r_vci}{r_vn}
+<p>全長每 1 m 檢核（軸重恰在斷面上時，V_i 左、右兩側都算，取 V<sub>ci</sub> 較小者）：{len(VSCAN)} 個斷面中 {sum(r.governs == "Vci" for r in VSCAN)} 個由 V<sub>ci</sub> 控制；最大需 A<sub>v</sub>/s＝{VMAX.Av_s_req:.2f} mm²/mm（x＝{VMAX.x:.2f} m），
+D16×2@250（1.59）{chk(scan_ok)}</p>
+<p class="note">參考：主拉應力 σ₁＝{sh.sigma1:.2f} MPa，AASHTO 5.8.5（Service III，已扣 V_p）限值 {sh.sigma1_limit:.2f} MPa。臺灣第 8 章沒有主拉應力容許值，不作為通過與否的依據。</p>"""
 sections.append(("五、腹板抗剪（D1）", sec5))
 
 r_mn = row("公稱彎矩強度", r"M_n=A_{ps}f_{ps}(d_p-a/2)",
@@ -275,7 +291,7 @@ sections.append(("十六、其他施工工法概要（H3–H6，各自參考橋�
 
 body = "".join(f'<section><h2>{t}</h2>{html}</section>' for t, html in sections)
 allpass = (sb <= 0 and st >= allowables.comp_service(40) and L.Pe >= pem
-           and sh.sigma1_ok is False and fx.ok and df.d_LL_ok)
+           and v_ok and scan_ok and fx.ok and df.d_LL_ok)
 
 OUT = f"""<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <title>40m 後張箱梁設計計算書</title>
@@ -302,9 +318,10 @@ table.props td{{padding:4px 8px;border:0.5px solid #e5e7eb}} table.props td:nth-
 <div class="hdr"><h1>40m 後張預力混凝土箱梁　設計計算書</h1>
 <div class="meta">單跨簡支 L=40m｜f'c=40 MPa｜鋼腱 8組×19股（HS20-44 最小設計）｜2 設計車道 台灣 HS20-44｜
 由 bridgecalc 計算引擎自動產生・回歸驗證 32/32・16 章節（含施工 H1–H6）</div></div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 {body}
-<div class="summary">設計結論：服務性底緣全壓（{sb:+.2f} MPa）、強度 CR={fx.CR:.2f}、剪力 φVn>Vu、撓度<L/800 ——
-跨中各項通過（主拉超限為近支承常態、由箍筋承力）。連續梁中墩另案。</div>
+<div class="summary">設計結論：服務性底緣全壓（{sb:+.2f} MPa）、強度 CR={fx.CR:.2f}、剪力 φVn>Vu、撓度＜L/800 ——
+各項通過（抗剪依 109.01 §8.20，V_c 取 V_ci、V_cw 較小者，全長檢核）。連續梁中墩另案。</div>
 <p class="note">本計算書數值由單一真理源 bridgecalc 產生，與知識庫算例 golden_answers.json 一致。</p>
 </body></html>"""
 
@@ -313,4 +330,4 @@ if __name__ == "__main__":
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(OUT)
     print(f"已產生計算書：{out_path}（{len(OUT):,} bytes）")
-    print(f"  服務性 σ_bot={sb:+.2f}  Strength CR={fx.CR:.2f}  剪力 σ1={sh.sigma1:.2f}  撓度 δ_LL={df.d_LL:.1f}")
+    print(f"  服務性 σ_bot={sb:+.2f}  Strength CR={fx.CR:.2f}  剪力 φVn/Vu={phivn/sh.Vu:.2f}  撓度 δ_LL={df.d_LL:.1f}")

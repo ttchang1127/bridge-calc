@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bridgecalc import (Section, flexural_strength_T, pier_service_stress,
                         parabola_seg, TendonGroup, primary_moment_at, continuous_prestress,
                         cont_tendon_segs, taiwan_cont_envelope, taiwan_cont_shear_at,
-                        secondary_shear, design_shear_with_V2, shear_web_at, phiVn, Av_s_min_TW,
+                        secondary_shear, secondary_moment_at, shear_section_TW, phiVn, sqrt_fc_TW, Av_s_min_TW,
                         cont_shear_design_scan, groups_prestress_at)
 
 # ── 40+40 兩跨連續後張箱梁（同 40m 參考斷面）──
@@ -75,21 +75,18 @@ Mu_pier = -(PIER.Mu_neg + M2_pier)               # γ_P = 1.0（AASHTO 3.4.1）
 ft = flexural_strength_T(10640, 1860, 40, 1400, 200, 700, 1975, Mu_pier)
 ft0 = flexural_strength_T(10640, 1860, 40, 1400, 200, 700, 1975, -PIER.Mu_neg)
 
-# 中墩左側 d_v 斷面剪力（d_v = max(0.9 d_p, 0.72h)；中墩側 d_p 自底緣量至合力 CGS）
-DV = 0.72 * 2100
-for _ in range(3):
-    XS = 40 - DV / 1000
-    _P, _e = P_e(G, XS)
-    DV = max(0.9 * (sec.yb - _e), 0.72 * 2100)
-XS = 40 - DV / 1000
+# 中墩左側 h/2 斷面剪力（109.01 §8.20.1；d＝max(d_p, 0.8h)，負彎矩區 d_p 自底緣量至合力 CGS）
+XS = 40 - 2.100 / 2
 PS = sum(g.P * sg.slope(XS) / 1000 for g in G for sg in g.segs if sg.x1 <= XS <= sg.x2)
-PSX, _ = P_e(G, XS)
+PSX, ESX = P_e(G, XS)
 SROW = taiwan_cont_shear_at([40, 40], XS, "L", W_DC, W_DW, LANES)
 V2S = secondary_shear(fm, [40, 40], XS, "L")
-VUS = design_shear_with_V2(SROW.Vu_pos, SROW.Vu_neg, V2S)
-SH = shear_web_at(PSX * 1e3, sec, PS / PSX, 40, 250, DV, VUS / 2 * 1e3, 2)
+M2S = secondary_moment_at(fm, [40, 40], XS)
+SH = shear_section_TW(PSX, ESX, PS / PSX, sec, SROW, 40, 250, 2, M2S, V2S)
+VUW = SH.Vu / 1e3                                # 每腹板
 AV = 397.4                                       # D16 × 2 肢
-PHI250, PHI200 = phiVn(SH.Vcw, AV / 250, DV) / 1e3, phiVn(SH.Vcw, AV / 200, DV) / 1e3
+PHI250, PHI600 = phiVn(SH.Vc, AV / 250, SH.d) / 1e3, phiVn(SH.Vc, AV / 600, SH.d) / 1e3
+SF = sqrt_fc_TW(1, 40)                              # √f'c 係數為 kgf/cm² 制，換算後以 MPa 代入
 SCAN, ZONES = cont_shear_design_scan([40, 40], groups_prestress_at(G), fm, W_DC, W_DW, LANES, 2100, sec.yb, 40, 250, 2,
                                      AV, step=1.0, extra=[24.95, 25.05, 54.95, 55.05], sec=sec)
 
@@ -163,33 +160,41 @@ sec5 = f"""<p>M_u = 1.25M_DC + 1.50M_DW + 1.75M_LL + 1.0M₂ = {-PIER.Mu_neg:,.0
 <p class="note">不計 M₂ 時 M_u={-PIER.Mu_neg:,.0f}、CR={ft0.CR:.2f} ✗——<b>M₂ 在墩頂有利，是中墩強度剛好足夠的關鍵</b>；餘裕僅 {(ft.CR-1)*100:.0f}%，且只計頂板腱（底板腱在墩頂位於形心附近、保守略去）。</p>"""
 sections.append(("五、中墩負彎矩 T 斷面極限強度", sec5))
 
-r_v = row("中墩左側 d_v 斷面腹板抗剪（每腹板）", r"\phi V_n=\phi\left(V_{cw}+\frac{A_v}{s}f_y d_v\right),\quad V_{cw}=(0.094\sqrt{f'_c}+0.3f_{pc})b_w d_v+V_p",
-          f"V_{{cw}}={SH.Vcw/1e3:,.0f},\ A_v/s=397.4/200", f"{PHI200:,.0f}" + BS + " kN",
-          f"≥ V_u/腹板 = {abs(VUS)/2:,.0f} kN（@250 僅 {PHI250:,.0f}）", PHI200 >= abs(VUS) / 2, "D1/連續")
-sec5b = f"""<p>斷面 x = {XS:.3f} m（d_v = {DV:,.0f} mm）。V_DC {SROW.V_dc:,.0f}、V_DW {SROW.V_dw:,.0f}、V_LL+IM {SROW.V_ll_neg:,.0f}（I={SROW.I*100:.1f}%，衝擊長度＝至較遠支點）；
-次剪力 V₂ = dM₂/dx = {V2S:+,.0f} kN（於墩左有利 → 依 V_u＝max(|V|,|V+V₂|) 不折減）→ 設計 V_u = {VUS:,.0f} kN。
-P_e = {PSX:,.0f} kN、ΣP·de/dx = {PS:,.0f} kN → V_p = {SH.Vp/1e3:,.0f} kN/腹板（腱往墩頂上升，與 V_u 同號而有利）；f_pc = {SH.fpc:.2f} MPa、b_w = 250 mm/腹板。</p>
-{r_v}
-<p class="note">主拉應力 σ₁ = {SH.sigma1:.2f} MPa &gt; 台灣限值 {SH.sigma1_limit:.3f} → 靠箍筋；需 A_v/s = {SH.Av_s_req:.2f} mm²/mm（最小 {Av_s_min_TW(40, 250):.2f}）。
-<b>D16×2 @250 不足（φV_n {PHI250:,.0f} kN），須加密至 @200</b>。</p>"""
-sections.append(("五之二、中墩剪力（d_v 斷面）", sec5b))
+r_vcw = row("腹剪強度（每腹板）", r"V_{cw}=(0.93\sqrt{f'_c}+0.3f_{pc})\,b'd+V_p",
+            f"({0.93*SF:.2f}+0.3\\times{SH.fpc:.2f})\\times250\\times{SH.d:,.0f}/1000+{SH.Vp/1e3:,.0f}", f"{SH.Vcw/1e3:,.0f}" + BS + " kN",
+            "—（與 V_ci 取小）", True, "§8.20.2 式 8-29")
+r_vci = row("撓剪強度（每腹板）", r"V_{ci}=0.16\sqrt{f'_c}\,b'd+V_d+\frac{V_iM_{cr}}{M_{max}}\ge0.45\sqrt{f'_c}\,b'd",
+            f"M_{{cr}}={SH.Mcr/1e6:,.0f},\\ M_{{max}}={SH.Mmax/1e6:,.0f}", f"{SH.Vci/1e3:,.0f}" + BS + " kN",
+            "—（與 V_cw 取小）", True, "§8.20.2 式 8-27、8-28")
+r_v = row("中墩左側 h/2 斷面設計抗剪（每腹板）", r"\phi V_n=0.90\left(V_c+\frac{A_v}{s}f_y d\right),\quad V_c=\min(V_{ci},V_{cw})",
+          f"0.90({SH.Vc/1e3:,.0f}+{AV/250*420*SH.d/1e3:,.0f})", f"{PHI250:,.0f}" + BS + " kN",
+          f"≥ V_u/腹板 = {VUW:,.0f} kN（D16×2@250）", PHI250 >= VUW, "§8.20.1、表 3.3")
+sec5b = f"""<p>斷面 x = {XS:.3f} m（距墩心 h/2；d = {SH.d:,.0f} mm）。設計剪力用臺灣強度組合 I：V_u = 1.3[D + 1.67(L+I)]。V_DC {SROW.V_dc:,.0f}、V_DW {SROW.V_dw:,.0f}、V_LL+IM {SROW.V_ll_neg:,.0f}（I={SROW.I*100:.1f}%，衝擊長度＝至較遠支點）；
+次剪力 V₂ = dM₂/dx = {V2S:+,.0f} kN（於墩左有利 → 依 V_u＝max(|V|,|V+V₂|) 不折減）→ 設計 V_u = {VUW*2:,.0f} kN。
+P_e = {PSX:,.0f} kN、ΣP·de/dx = {PS:,.0f} kN → V_p = {SH.Vp/1e3:,.0f} kN/腹板（腱往墩頂上升，與 V_u 同號而有利）；f_pc = {SH.fpc:.2f} MPa、b' = 250 mm/腹板。M_cr 的 f_pe 含次彎矩 M₂ = {M2S:+,.0f} kN·m（因數 1.0）。</p>
+{r_vcw}{r_vci}{r_v}
+<p class="note">此斷面由 {"V_ci" if SH.governs == "Vci" else "V_cw"} 控制；需 A_v/s = {SH.Av_s_req:.2f} mm²/mm（最小 {Av_s_min_TW(40, 250):.2f}）。
+<b>D16×2 @250 足夠；@600 不足（φV_n {PHI600:,.0f} kN）</b>。
+參考：主拉應力 σ₁ = {SH.sigma1:.2f} MPa，AASHTO 5.8.5（Service III，已扣 V_p）限值 {SH.sigma1_limit:.2f} MPa；臺灣第 8 章沒有主拉應力容許值。</p>"""
+sections.append(("五之二、中墩剪力（h/2 斷面）", sec5b))
 
 _zrows = "".join(
     f"<tr><td>{a:.2f} ～ {b:.2f}</td><td>{b - a:.2f}</td><td>{'✗ 不足' if sp is None else '@' + str(sp)}</td>"
-    f"<td>{max([r.Av_s_req for r in SCAN if a - 1e-6 <= r.x <= b + 1e-6] or [0]):.2f}</td></tr>"
+    f"<td>{max([r.Av_s_req for r in SCAN if a - 1e-6 <= r.x <= b + 1e-6] or [0]):.2f}</td>"
+    f"<td>{'／'.join(sorted({'V_ci' if r.governs == 'Vci' else 'V_cw' for r in SCAN if a - 1e-6 <= r.x <= b + 1e-6}))}</td></tr>"
     for a, b, sp in ZONES if a < 40 + 1e-6)
-sec5c = f"""<p>引擎 <code>cont_shear_design_scan</code>：跨 1 自 d_v 斷面起每 1 m 取樣，另加頂板腱錨碇（x=25 m）前後；各斷面允許間距 =
-min(強度需求 A_v/需 A_v/s、最小箍筋、§8.20.3 上限：V_s ≤ 0.33√f'c·b·d_v 時 min(0.75h, 600)，否則 min(0.375h, 300))，取標準間距；
-相鄰取樣點間取較密者，支承面至 d_v 斷面沿用 d_v 斷面間距。跨 2 對稱。</p>
-<table class="props"><tr><td>區段 x (m)</td><td>長度 (m)</td><td>間距（D16×2）</td><td>區內最大需 A_v/s</td></tr>{_zrows}</table>
+sec5c = f"""<p>引擎 <code>cont_shear_design_scan</code>：跨 1 自 h/2 斷面起每 1 m 取樣，另加頂板腱錨碇（x=25 m）前後；各斷面允許間距 =
+min(強度需求 A_v/需 A_v/s、最小箍筋、§8.20.3 上限：V_s ≤ 0.33√f'c·b·d 時 min(0.75h, 600)，否則 min(0.375h, 300))，取標準間距；
+相鄰取樣點間取較密者，支承面至 h/2 斷面沿用 h/2 斷面間距。跨 2 對稱。</p>
+<table class="props"><tr><td>區段 x (m)</td><td>長度 (m)</td><td>間距（D16×2）</td><td>區內最大需 A_v/s</td><td>控制</td></tr>{_zrows}</table>
 <p class="note">頂板腱錨碇（x=25 m）左側 V_p 驟減（{[r for r in SCAN if abs(r.x - 24.95) < 1e-6][0].Vp_web:,.0f} → {[r for r in SCAN if abs(r.x - 25.05) < 1e-6][0].Vp_web:,.0f} kN/腹板），
-錨碇前需局部加密；中墩兩側 V_s 超過 0.33√f'c·b·d_v，間距上限減半為 300 mm。</p>"""
+該處由間距上限控制。{sum(r.governs == 'Vci' for r in SCAN)}／{len(SCAN)} 個斷面由 V_ci 控制，集中在跨度中段；全長最不利在 x＝{max(SCAN, key=lambda r: r.Av_s_req).x:.1f} m（需 {max(r.Av_s_req for r in SCAN):.2f} mm²/mm），不在中墩旁，只看支承旁斷面會漏掉。軸重恰在斷面上時，V_i 左、右兩側都算，取 V_ci 較小者。</p>"""
 sections.append(("五之三、箍筋間距分區（全長掃描）", sec5c))
 
 sec6 = f"""<table class="props">
 <tr><td>① 跨中服務性</td><td>底緣最不利 {WB[0]:+.2f} MPa {'✓' if WB[0] <= 0 else '✗'}</td><td>② B 墩服務性</td><td>底緣 {sb_p:+.2f} ✓</td></tr>
 <tr><td>③ 中墩強度</td><td>CR={ft.CR:.2f} {'✓' if ft.ok else '✗'}</td><td>④ 次彎矩</td><td>M₂(B墩) {M2_pier:+,.0f}（墩頂有利、跨中不利）</td></tr>
-<tr><td>⑤ 中墩剪力</td><td colspan="3">V_u/腹板 {abs(VUS)/2:,.0f} kN：D16×2@250 φV_n {PHI250:,.0f} ✗ → @200 {PHI200:,.0f} ✓</td></tr>
+<tr><td>⑤ 中墩剪力</td><td colspan="3">V_u/腹板 {VUW:,.0f} kN：D16×2@250 φV_n {PHI250:,.0f} {'✓' if PHI250 >= VUW else '✗'}（@600 {PHI600:,.0f} {'✓' if PHI600 >= VUW else '✗'}）</td></tr>
 </table>
 <p class="note">中墩強度餘裕小，對頂板腱束數與 M₂ 敏感；若線形改為更接近吻合線形（M₂ 變小），中墩強度須重新確認。</p>"""
 sections.append(("六、結論", sec6))
@@ -221,9 +226,10 @@ table.props td{{padding:4px 8px;border:0.5px solid #e5e7eb}} table.props td:nth-
 <div class="hdr"><h1>40+40 連續梁　次彎矩與控制斷面設計計算書</h1>
 <div class="meta">兩跨連續後張箱梁｜同 40m 參考斷面｜聚焦次彎矩 M₂ 與控制斷面｜
 由 bridgecalc 計算引擎自動產生・M₂/T 斷面極限對齊 golden・與 40m 簡支計算書互補</div></div>
+<div class="load-factor-notice" role="note" style="margin:10px 0;padding:10px 14px;border:2px solid #dc2626;border-radius:8px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7;text-align:left"><b>⚠ 強度檢核更新中（2026-12-30）：更新前請勿直接用於設計。</b><br>抗彎、橋面板與扭力目前採 AASHTO 載重因數 1.25／1.50／1.75。改依臺灣《公路橋梁設計規範》1.3[D＋1.67(L＋I)] 與後拉法場鑄 φ＝0.95 後，算例的抗彎利用率會再增加約 11～20%，原本「通過」的項目可能不通過。腹板抗剪已於 2026-12-30 改依臺灣 §8.20（V<sub>c</sub> 取 V<sub>ci</sub>、V<sub>cw</sub> 較小者，φ＝0.90，1.3[D＋1.67(L＋I)]）；剪力和扭矩合併的箍筋還沒有檢核。</div>
 {body}
-<div class="summary">設計結論：M₂ 全長為正彎矩（B 墩 {M2_pier:+,.0f} kN·m）。外力以引擎包絡實算後——跨中底緣最不利 {WB[0]:+.2f} MPa、B 墩底緣 {sb_p:+.2f} MPa，服務性全數通過；中墩強度 CR={ft.CR:.2f}（計入 M₂ 後剛好足夠，不計 M₂ 為 {ft0.CR:.2f}）；中墩剪力須箍筋加密至 D16×2@200。</div>
-<p class="note">本計算書全部數值由單一真理源 bridgecalc 產生並對齊 golden continuous_pier／cont_envelope_taiwan／cont_shear_taiwan（2026-09-17：M₂ 力法、頂板腱 e=646、外力解析包絡）。</p>
+<div class="summary">設計結論：M₂ 全長為正彎矩（B 墩 {M2_pier:+,.0f} kN·m）。外力以引擎包絡實算後——跨中底緣最不利 {WB[0]:+.2f} MPa、B 墩底緣 {sb_p:+.2f} MPa，服務性全數通過；中墩強度 CR={ft.CR:.2f}（計入 M₂ 後剛好足夠，不計 M₂ 為 {ft0.CR:.2f}）；中墩剪力 D16×2@250 足夠（109.01 §8.20，V_c 取 V_ci、V_cw 較小者）。</div>
+<p class="note">本計算書全部數值由單一真理源 bridgecalc 產生並對齊 golden continuous_pier／cont_envelope_taiwan／cont_shear_taiwan（2026-09-17：M₂ 力法、頂板腱 e=646、外力解析包絡；2026-12-24：抗剪改依 109.01 §8.20）。</p>
 </body></html>"""
 
 if __name__ == "__main__":

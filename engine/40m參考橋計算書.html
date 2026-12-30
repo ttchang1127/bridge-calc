@@ -82,12 +82,12 @@ table.props td{padding:4px 8px;border:0.5px solid #e5e7eb} table.props td:nth-ch
 D16×2@250（1.59）<span class="ok">✓ OK</span></p>
 <p class="note">參考：主拉應力 σ₁＝0.23 MPa，AASHTO 5.8.5（Service III，已扣 V_p）限值 1.83 MPa。臺灣第 8 章沒有主拉應力容許值，不作為通過與否的依據。</p></section><section><h2>六、極限強度彎曲（M1）</h2><table class="props">
 <tr><td>β₁</td><td>0.760</td><td>中性軸 c</td><td>186.8 mm（翼板內）</td></tr>
-<tr><td>鋼腱應力 f<sub>ps</sub></td><td>1,815 MPa</td><td>延性 ε<sub>t</sub></td><td>0.0272（φ=0.95）</td></tr>
+<tr><td>鋼腱應力 f*<sub>su</sub></td><td>1,815 MPa</td><td>延性 ε<sub>t</sub></td><td>0.0272（只供參考；φ=0.95 依構材類別，§8.14）</td></tr>
 </table><div class="row">
-  <div class="rt">公稱彎矩強度 <span class="cite">M1</span></div>
-  <div class="eq">$$ M_n=A_{ps}f_{ps}(d_p-a/2) $$</div>
-  <div class="eq sub">$$ = 21{,}280 \times 1{,}809 \times 1{,}809 = \boxed{69,812\ kN\cdot m} $$</div>
-  <div class="chk">容許：φM_n=66,321 ≥ M_u=52,283（CR=1.27）　<span class="ok">✓ OK</span></div>
+  <div class="rt">公稱彎矩強度 <span class="cite">§8.17 式 8-13</span></div>
+  <div class="eq">$$ M_n=A^*_s f^*_{su}d\left(1-0.6\frac{p^*f^*_{su}}{f'_c}\right) $$</div>
+  <div class="eq sub">$$ = 21,280\times1,814.9\times1{,}880\times(1-0.6\times0.0642)/10^6 = \boxed{69,812\ kN\cdot m} $$</div>
+  <div class="chk">容許：φM_n=66,321、M_u=52,283（φM_n/M_u=1.27）　<span class="ok">✓ OK</span></div>
 </div></section><section><h2>七、撓度與預拱（C2/C3）</h2><div class="row">
   <div class="rt">活載即時撓度 <span class="cite">C2</span></div>
   <div class="eq">$$ \delta_{LL}=\frac{5 w_{LL} L^4}{384 E_c I} $$</div>

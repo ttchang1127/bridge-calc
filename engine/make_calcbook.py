@@ -175,12 +175,12 @@ D16×2@250（1.59）{chk(scan_ok)}</p>
 <p class="note">參考：主拉應力 σ₁＝{sh.sigma1:.2f} MPa，AASHTO 5.8.5（Service III，已扣 V_p）限值 {sh.sigma1_limit:.2f} MPa。臺灣第 8 章沒有主拉應力容許值，不作為通過與否的依據。</p>"""
 sections.append(("五、腹板抗剪（D1）", sec5))
 
-r_mn = row("公稱彎矩強度", r"M_n=A_{ps}f_{ps}(d_p-a/2)",
-           r"21{,}280 \times 1{,}809 \times 1{,}809", f"{fx.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
-           f"φM_n={fx.phiMn:,.0f} ≥ M_u={c['Strength_TW']:,.0f}（CR={fx.CR:.2f}）", fx.ok, "M1")
+r_mn = row("公稱彎矩強度", r"M_n=A^*_s f^*_{su}d\left(1-0.6\frac{p^*f^*_{su}}{f'_c}\right)",
+           f"{ten.Aps:,.0f}\\times{fx.fps:,.1f}\\times1{{,}}880\\times(1-0.6\\times{fx.index:.4f})/10^6", f"{fx.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
+           f"φM_n={fx.phiMn:,.0f}、M_u={c['Strength_TW']:,.0f}（φM_n/M_u={fx.CR:.2f}）", fx.ok, "§8.17 式 8-13")
 sec6 = f"""<table class="props">
 <tr><td>β₁</td><td>{fx.beta1:.3f}</td><td>中性軸 c</td><td>{fx.c:.1f} mm（{'翼板內' if fx.in_flange else '進腹板'}）</td></tr>
-<tr><td>鋼腱應力 f<sub>ps</sub></td><td>{fx.fps:,.0f} MPa</td><td>延性 ε<sub>t</sub></td><td>{fx.eps_t:.4f}（φ={fx.phi:.2f}）</td></tr>
+<tr><td>鋼腱應力 f*<sub>su</sub></td><td>{fx.fps:,.0f} MPa</td><td>延性 ε<sub>t</sub></td><td>{fx.eps_t:.4f}（只供參考；φ={fx.phi:.2f} 依構材類別，§8.14）</td></tr>
 </table>{r_mn}"""
 sections.append(("六、極限強度彎曲（M1）", sec6))
 

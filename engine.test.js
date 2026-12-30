@@ -207,6 +207,9 @@ function chkEq(name, got, exp) {
   chk('中墩 衝擊（相鄰兩跨平均）', pierC.I_neg, cp.pier_impact, 1e-4);
   var sbP = BC.stresses(36257e3, BC.section(5.065e6, 3.287e12, 1329, 2100), cp.e_pier_eff_mm, pierC.Ms_neg + fmc.X[1]).sb;
   chk('中墩 σb（含M2）', sbP, cp.pier_service_sigma_bot_MPa, 0.01);
+  // 超筋但強度足夠：§8.18.1 改用上限式，應通過（手算 Mn 33,764.0）
+  var fo = BC.flexuralStrengthT(20000, 1860, 40, 1400, 200, 700, 1975, 30000);
+  chk('T 超筋 Mn', fo.Mn, 33764.0, 0.5); chk('T 超筋仍可通過', fo.ok && fo.over_reinforced ? 1 : 0, 1, 0);
   var ft = BC.flexuralStrengthT(4 * 2660, 1860, 40, 1400, 200, 700, 1975, -(pierC.Mu_neg + fmc.X[1]));
   chk('中墩 Mu(含M2)', -(pierC.Mu_neg + fmc.X[1]), cp.pier_Mu_kNm, 1);
   chk('中墩 T斷面 c', ft.c, cp.pier_c_mm, 1);

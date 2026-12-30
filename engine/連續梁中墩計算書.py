@@ -156,12 +156,13 @@ sec4 = f"""{r_span}{r_svc}{r_perm}{r_half}
 <p class="note">跨 1 頂緣最不利 {WT[0]:+.2f} MPa（x={WT[1]:.0f} m）；B 墩頂緣 {st_p:+.2f}。<b>不計 M₂</b>：跨中底緣最不利 {WB0[0]:+.2f}（x={WB0[1]:.0f} m）、B 墩底緣 {sb_p0:+.2f}——M₂ 吃掉跨中壓應力餘裕、減輕墩頂壓應力。</p>"""
 sections.append(("四、服務性應力（全線掃描）", sec4))
 
-r_t = row("中墩負彎矩 T 斷面公稱強度", r"M_n=A_{ps}f_{ps}(d_p-\tfrac a2)+0.85f'_c(b-b_w)h_f(\tfrac a2-\tfrac{h_f}2)",
-          f"c={ft.c:.0f}>h_f=200\\Rightarrow\\text{{NA進腹板}}", f"{ft.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
-          f"φM_n={ft.phiMn:,.0f} ≥ M_u={Mu_pier:,.0f}（CR={ft.CR:.2f}）", ft.ok, "M1/連續")
+ASR = 10640 - 0.85 * 40 * (1400 - 700) * 200 / ft.fps   # 扣掉與翼板平衡的鋼腱面積
+r_t = row("中墩負彎矩 T 斷面公稱強度", r"M_n=A_{sr}f^*_{su}d\left(1-0.6\frac{A_{sr}f^*_{su}}{b'd f'_c}\right)+0.85f'_c(b-b')t(d-0.5t)",
+          f"[{ASR:,.1f}\\times{ft.fps:,.1f}\\times1{{,}}975\\times(1-0.6\\times{ft.index:.4f})+0.85\\times40\\times700\\times200\\times1{{,}}875]/10^6", f"{ft.Mn:,.0f}" + BS + " kN" + BS + "cdot m",
+          f"φM_n={ft.phiMn:,.0f}、M_u={Mu_pier:,.0f}（φM_n/M_u={ft.CR:.2f}）", ft.ok, "§8.17 式 8-14")
 sec5 = f"""<p>M_u = 1.3[D+1.67(L+I)] + M₂ = {-PIER.Mu_neg:,.0f} − {M2_pier:,.0f} = {Mu_pier:,.0f} kN·m；d_p = 2,100 − (771 − {E_TOP:.0f}) = 1,975 mm。受壓區落在<b>窄底板</b>，中性軸 c={ft.c:.0f} mm &gt; h_f=200 → T 斷面。</p>
 <table class="props">
-<tr><td>中性軸 c</td><td>{ft.c:.0f} mm（{'T 斷面·NA 進腹板' if ft.flanged else '矩形'}）</td><td>鋼腱應力 f_ps</td><td>{ft.fps:,.0f} MPa</td></tr>
+<tr><td>中性軸 c</td><td>{ft.c:.0f} mm（{'T 斷面·NA 進腹板' if ft.flanged else '矩形'}）</td><td>鋼腱應力 f*_su</td><td>{ft.fps:,.0f} MPa</td></tr>
 <tr><td>公稱彎矩 M_n</td><td>{ft.Mn:,.0f} kN·m</td><td>強度折減 φ</td><td>{ft.phi:.3f}（後拉法場鑄，§8.14）</td></tr>
 </table>
 {r_t}
@@ -204,7 +205,7 @@ sec6 = f"""<table class="props">
 <tr><td>③ 中墩強度</td><td>CR={ft.CR:.2f} {'✓' if ft.ok else '✗'}</td><td>④ 次彎矩</td><td>M₂(B墩) {M2_pier:+,.0f}（墩頂有利、跨中不利）</td></tr>
 <tr><td>⑤ 中墩剪力</td><td colspan="3">V_u/腹板 {VUW:,.0f} kN：D16×2@250 φV_n {PHI250:,.0f} {'✓' if PHI250 >= VUW else '✗'}（@600 {PHI600:,.0f} {'✓' if PHI600 >= VUW else '✗'}）</td></tr>
 </table>
-<p class="note">中墩強度餘裕小，對頂板腱束數與 M₂ 敏感；若線形改為更接近吻合線形（M₂ 變小），中墩強度須重新確認。</p>"""
+<p class="note">中墩強度{"通過，但" if ft.ok else f"不通過（φMn/Mu＝{ft.CR:.2f}），需加頂板腱、加厚底板或改配置；"}對頂板腱束數與 M₂ 敏感；若線形改為更接近吻合線形（M₂ 變小），中墩強度須重新確認。</p>"""
 sections.append(("六、結論", sec6))
 
 body = "".join(f'<section><h2>{t}</h2>{html}</section>' for t, html in sections)

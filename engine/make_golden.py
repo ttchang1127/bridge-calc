@@ -718,8 +718,8 @@ def _cont_envelope_gamma_min():
     at = lambda x: min(rows, key=lambda r: abs(r.x - x))
     return {"x28_Mu_neg_kNm": round(at(28.0).Mu_neg, 1), "x32_Mu_pos_kNm": round(at(32.0).Mu_pos, 1),
             "pier_Mu_pos_kNm": round(at(40.0).Mu_pos, 1), "x20_Mu_neg_kNm": round(at(20.0).Mu_neg, 1),
-            "_note": "2026-09-19 前恆載一律 1.25/1.50：x=28 Mu⁻ +1,529（判無負彎矩）→ −163；x=32 Mu⁺ −1,591 → +343；"
-                     "墩頂 Mu⁺ −37,023 → −24,937。控制斷面（跨中正、墩頂負）不變，golden 既有項零變動。"}
+            "_note": "2026-09-19 前恆載一律 1.25/1.50：反轉範圍看不出來；現用臺灣 1.3/0.90：x=28 Mu⁻ −902、x=32 Mu⁺ +1,225、"
+                     "墩頂 Mu⁺ −25,937。控制斷面（跨中正、墩頂負）不變，golden 既有項零變動。"}
 
 
 def _staged_shear_S3():

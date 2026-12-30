@@ -69,14 +69,14 @@ table.props td{padding:4px 8px;border:0.5px solid #e5e7eb} table.props td:nth-ch
 </div>
 <p class="note">跨 1 頂緣最不利 -4.08 MPa（x=24 m）；B 墩頂緣 -5.42。<b>不計 M₂</b>：跨中底緣最不利 -3.38（x=6 m）、B 墩底緣 -17.18——M₂ 吃掉跨中壓應力餘裕、減輕墩頂壓應力。</p></section><section><h2>五、中墩負彎矩 T 斷面極限強度</h2><p>M_u = 1.3[D+1.67(L+I)] + M₂ = 50,416 − 17,354 = 33,062 kN·m；d_p = 2,100 − (771 − 646) = 1,975 mm。受壓區落在<b>窄底板</b>，中性軸 c=759 mm &gt; h_f=200 → T 斷面。</p>
 <table class="props">
-<tr><td>中性軸 c</td><td>759 mm（T 斷面·NA 進腹板）</td><td>鋼腱應力 f_ps</td><td>1,737 MPa</td></tr>
+<tr><td>中性軸 c</td><td>759 mm（T 斷面·NA 進腹板）</td><td>鋼腱應力 f*_su</td><td>1,737 MPa</td></tr>
 <tr><td>公稱彎矩 M_n</td><td>31,997 kN·m</td><td>強度折減 φ</td><td>0.950（後拉法場鑄，§8.14）</td></tr>
 </table>
 <div class="row">
-  <div class="rt">中墩負彎矩 T 斷面公稱強度 <span class="cite">M1/連續</span></div>
-  <div class="eq">$$ M_n=A_{ps}f_{ps}(d_p-\tfrac a2)+0.85f'_c(b-b_w)h_f(\tfrac a2-\tfrac{h_f}2) $$</div>
-  <div class="eq sub">$$ = c=759>h_f=200\Rightarrow\text{NA進腹板} = \boxed{31,997\ kN\cdot m} $$</div>
-  <div class="chk">容許：φM_n=30,397 ≥ M_u=33,062（CR=0.92）　<span class="ng">✗ NG</span></div>
+  <div class="rt">中墩負彎矩 T 斷面公稱強度 <span class="cite">§8.17 式 8-14</span></div>
+  <div class="eq">$$ M_n=A_{sr}f^*_{su}d\left(1-0.6\frac{A_{sr}f^*_{su}}{b'd f'_c}\right)+0.85f'_c(b-b')t(d-0.5t) $$</div>
+  <div class="eq sub">$$ = [7,900.3\times1,737.4\times1{,}975\times(1-0.6\times0.2482)+0.85\times40\times700\times200\times1{,}875]/10^6 = \boxed{31,997\ kN\cdot m} $$</div>
+  <div class="chk">容許：φM_n=30,397、M_u=33,062（φM_n/M_u=0.92）　<span class="ng">✗ NG</span></div>
 </div>
 <p class="note">不計 M₂ 時 M_u=50,416、CR=0.60 ✗——<b>M₂ 在墩頂有利，但計入後仍不通過</b>（φMn/Mu＝0.92）；只計頂板腱（底板腱在墩頂位於形心附近、保守略去）。</p></section><section><h2>五之二、中墩剪力（h/2 斷面）</h2><p>斷面 x = 38.950 m（距墩心 h/2；d = 1,680 mm）。設計剪力用臺灣強度組合 I：V_u = 1.3[D + 1.67(L+I)]。V_DC -2,972、V_DW -479、V_LL+IM -814（I=19.8%，衝擊長度＝至較遠支點）；
 次剪力 V₂ = dM₂/dx = +434 kN（於墩左有利 → 依 V_u＝max(|V|,|V+V₂|) 不折減）→ 設計 V_u = 6,253 kN。
@@ -109,7 +109,7 @@ min(強度需求 A_v/需 A_v/s、最小箍筋、§8.20.3 上限：V_s ≤ 0.33�
 <tr><td>③ 中墩強度</td><td>CR=0.92 ✗</td><td>④ 次彎矩</td><td>M₂(B墩) +17,354（墩頂有利、跨中不利）</td></tr>
 <tr><td>⑤ 中墩剪力</td><td colspan="3">V_u/腹板 3,126 kN：D16×2@250 φV_n 3,608 ✓（@600 3,019 ✗）</td></tr>
 </table>
-<p class="note">中墩強度餘裕小，對頂板腱束數與 M₂ 敏感；若線形改為更接近吻合線形（M₂ 變小），中墩強度須重新確認。</p></section>
+<p class="note">中墩強度不通過（φMn/Mu＝0.92），需加頂板腱、加厚底板或改配置；對頂板腱束數與 M₂ 敏感；若線形改為更接近吻合線形（M₂ 變小），中墩強度須重新確認。</p></section>
 <div class="summary">設計結論：M₂ 全長為正彎矩（B 墩 +17,354 kN·m）。外力以引擎包絡實算後——跨中底緣最不利 -1.71 MPa、B 墩底緣 -10.16 MPa，服務性全數通過；中墩強度 CR=0.92（計入 M₂ 後不通過（φMn=30,397、Mu=33,062 kN·m、比值=0.92），不計 M₂ 為 0.60）；中墩剪力 D16×2@250 足夠（109.01 §8.20，V_c 取 V_ci、V_cw 較小者）。</div>
 <p class="note">本計算書全部數值由單一真理源 bridgecalc 產生並對齊 golden continuous_pier／cont_envelope_taiwan／cont_shear_taiwan（2026-09-17：M₂ 力法、頂板腱 e=646、外力解析包絡；2026-12-24：抗剪改依 109.01 §8.20）。</p>
 </body></html>
